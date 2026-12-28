@@ -26,6 +26,7 @@ let currentUser = null;
 let allAlbumsCache = [];
 let allUsersCache = {};
 let pendingAvatarBase64 = "";
+let openFolderIds = new Set();
 
 // THEME HANDLER
 window.setTheme = (theme) => {
@@ -152,7 +153,6 @@ onAuthStateChanged(auth, async (user) => {
       status: "approved"
     };
 
-    // Pastikan Super Admin selalu approved & role fg
     if (user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
       let fixedWa = data.wa || "6281313037591";
       if (fixedWa.startsWith("0")) fixedWa = "62" + fixedWa.slice(1);
@@ -213,7 +213,7 @@ window.toggleProfileEditor = () => {
 window.previewNewAvatar = (event) => {
   const file = event.target.files[0];
   if (!file) return;
-  compressImageToBase64(file, 250, 0.8).then(base64 => {
+  compressImageToBase64(file, 200, 0.75).then(base64 => {
     pendingAvatarBase64 = base64;
     document.getElementById("myAvatar").src = base64;
   });
@@ -254,8 +254,8 @@ window.saveFgProfile = async () => {
   }
 };
 
-// IMAGE COMPRESSION & UPLOAD (NO WATERMARK ADDED BY WEB)
-function compressImageToBase64(file, maxWidth = 1080, quality = 0.78) {
+// AUTO COMPRESS ANY FILE (EVEN > 2MB) TO LIGHTWEIGHT PREVIEW WITHOUT WEB WATERMARK
+function compressImageToBase64(file, maxWidth = 800, quality = 0.65) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -272,7 +272,12 @@ function compressImageToBase64(file, maxWidth = 1080, quality = 0.78) {
         canvas.height = h;
         const ctx = canvas.getContext("2d");
         ctx.drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL("image/jpeg", quality));
+
+        let result = canvas.toDataURL("image/jpeg", quality);
+        if (result.length > 130000) {
+          result = canvas.toDataURL("image/jpeg", 0.45);
+        }
+        resolve(result);
       };
       img.onerror = reject;
       img.src = e.target.result;
@@ -296,7 +301,7 @@ async function uploadToCloudinaryOrFallback(base64Data) {
       if (json.secure_url) return json.secure_url;
     }
   } catch (e) {
-    // Fallback jika preset belum aktif
+    // Fallback otomatis ke data terkompresi
   }
   return base64Data;
 }
@@ -338,14 +343,38 @@ async function extractPlateOcr(base64Data) {
     if (!window.Tesseract) return "";
     const result = await window.Tesseract.recognize(base64Data, "eng");
     const raw = (result.data.text || "").toUpperCase().replace(/[^A-Z0-9 ]/g, " ");
-    const matches = raw.match(/[A-Z]{1,2}\s*\d{1,4}\s*[A-Z]{0,3}/g);
+    const matches = raw.match(/\b[A-Z]{1,2}\s*\d{1,4}\s*[A-Z]{0,3}\b/g);
     return matches ? matches.slice(0, 2).join(", ") : "";
   } catch (e) {
     return "";
   }
 }
 
-// UPLOAD MULTI-PHOTO ALBUM
+// HELPER: FORMAT JAM & HITUNG SLOT JAM PER PART
+function parseTimeToMinutes(timeStr) {
+  const [h, m] = (timeStr || "07:00").split(":").map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+function formatMinutesToTime(totalMins) {
+  const h = Math.floor(totalMins / 60) % 24;
+  const m = totalMins % 60;
+  return `${String(h).padStart(2, "0")}.${String(m).padStart(2, "0")}`;
+}
+
+function getPartTimeSlotLabel(startStr, endStr, partIndex, totalParts) {
+  const startM = parseTimeToMinutes(startStr);
+  const endM = parseTimeToMinutes(endStr);
+  if (totalParts <= 1 || endM <= startM) {
+    return `${startStr.replace(":", ".")} - ${endStr.replace(":", ".")} WIB`;
+  }
+  const duration = endM - startM;
+  const slotStart = Math.round(startM + (duration * partIndex) / totalParts);
+  const slotEnd = Math.round(startM + (duration * (partIndex + 1)) / totalParts);
+  return `${formatMinutesToTime(slotStart)} - ${formatMinutesToTime(slotEnd)} WIB`;
+}
+
+// UPLOAD UNLIMITED PHOTOS -> AUTO SPLIT INTO COLLAPSIBLE PART FOLDERS WITH TIME RANGES
 window.uploadAlbumPhotos = async () => {
   const title = document.getElementById("albumTitle").value.trim();
   const dateVal = document.getElementById("albumDate").value;
@@ -374,23 +403,28 @@ window.uploadAlbumPhotos = async () => {
   progBox.classList.remove("hidden");
 
   try {
-    const uploadedPhotos = [];
-    const total = files.length;
+    // Urutkan file berdasarkan waktu pengambilan (lastModified) agar pembagian jam akurat
+    const sortedFiles = Array.from(files).sort((a, b) => (a.lastModified || 0) - (b.lastModified || 0));
+    const total = sortedFiles.length;
 
+    // Bagi menjadi part rapi (maksimal 12 foto atau ~600KB per part agar folder ringkas & anti-scroll panjang)
+    const PHOTOS_PER_PART = 12;
+    const totalEstimatedParts = Math.max(1, Math.ceil(total / PHOTOS_PER_PART));
+
+    const processedAll = [];
     for (let i = 0; i < total; i++) {
-      const file = files[i];
-      const pct = Math.round(((i + 0.3) / total) * 100);
+      const file = sortedFiles[i];
+      const pct = Math.round(((i + 0.5) / total) * 85);
       progFill.style.width = pct + "%";
-      progText.innerText = `Memproses foto ${i + 1} dari ${total} (Upload & Scan AI)...`;
+      progText.innerText = `Kompres & Scan AI foto ${i + 1} dari ${total}...`;
 
-      // Kompres ringan tanpa menambahkan watermark web
-      const compressed = await compressImageToBase64(file, 960, 0.72);
+      const compressed = await compressImageToBase64(file, 800, 0.65);
       const imageUrl = await uploadToCloudinaryOrFallback(compressed);
       const colorTag = await detectDominantColor(compressed);
       const plateText = await extractPlateOcr(compressed);
 
       const cleanCode = file.name.replace(/\.[^/.]+$/, "");
-      uploadedPhotos.push({
+      processedAll.push({
         code: cleanCode || `FOTO_${i + 1}`,
         url: imageUrl,
         aiColor: colorTag,
@@ -399,26 +433,57 @@ window.uploadAlbumPhotos = async () => {
       });
     }
 
-    progFill.style.width = "100%";
-    progText.innerText = "Menyimpan album ke database...";
+    // Kelompokkan ke dalam Part berdasarkan jumlah & batas ukuran Firestore
+    const parts = [];
+    let currentPart = [];
+    let currentBytes = 0;
+    const MAX_BYTES_PER_DOC = 650000;
 
-    await addDoc(collection(db, "albums"), {
-      fgUid: currentUser.uid,
-      fgBrand: currentUser.brand,
-      fgWa: currentUser.wa,
-      fgIg: currentUser.ig || "",
-      fgAvatar: currentUser.avatar || "",
-      title,
-      date: dateVal,
-      startTime,
-      endTime,
-      price,
-      sessionTags,
-      photos: uploadedPhotos,
-      createdAt: Date.now()
-    });
+    for (const item of processedAll) {
+      const itemSize = JSON.stringify(item).length;
+      if (currentPart.length > 0 && (currentPart.length >= PHOTOS_PER_PART || (currentBytes + itemSize) > MAX_BYTES_PER_DOC)) {
+        parts.push(currentPart);
+        currentPart = [];
+        currentBytes = 0;
+      }
+      currentPart.push(item);
+      currentBytes += itemSize;
+    }
+    if (currentPart.length > 0) parts.push(currentPart);
 
-    alert(`Berhasil mengunggah ${uploadedPhotos.length} foto ke galeri!`);
+    const sessionGroupId = `SESI_${Date.now()}`;
+    const finalPartCount = parts.length;
+
+    for (let pIdx = 0; pIdx < finalPartCount; pIdx++) {
+      const pct = 85 + Math.round(((pIdx + 1) / finalPartCount) * 15);
+      progFill.style.width = pct + "%";
+      progText.innerText = `Menyimpan Folder Part ${pIdx + 1} dari ${finalPartCount}...`;
+
+      const timeRangeLabel = getPartTimeSlotLabel(startTime, endTime, pIdx, finalPartCount);
+      const partLabel = `Part ${pIdx + 1} (${timeRangeLabel})`;
+
+      await addDoc(collection(db, "albums"), {
+        sessionGroupId,
+        partNumber: pIdx + 1,
+        totalParts: finalPartCount,
+        partLabel,
+        timeRangeLabel,
+        fgUid: currentUser.uid,
+        fgBrand: currentUser.brand,
+        fgWa: currentUser.wa,
+        fgIg: currentUser.ig || "",
+        title,
+        date: dateVal,
+        startTime,
+        endTime,
+        price,
+        sessionTags,
+        photos: parts[pIdx],
+        createdAt: Date.now() + pIdx
+      });
+    }
+
+    alert(`Berhasil mengunggah ${total} foto dan otomatis tersusun rapi menjadi ${finalPartCount} folder Part jam!`);
     document.getElementById("albumTitle").value = "";
     document.getElementById("albumTags").value = "";
     document.getElementById("albumPhotosInput").value = "";
@@ -453,19 +518,30 @@ async function loadAlbums() {
 
 window.filterAlbums = () => renderAlbums();
 
+window.togglePartFolder = (folderId) => {
+  if (openFolderIds.has(folderId)) {
+    openFolderIds.delete(folderId);
+  } else {
+    openFolderIds.add(folderId);
+  }
+  renderAlbums();
+};
+
 function renderAlbums() {
   const feedEl = document.getElementById("albumsFeed");
   const aiQ = document.getElementById("searchAiInput").value.trim().toLowerCase();
   const dateQ = document.getElementById("searchDateInput").value.trim().toLowerCase();
   const fgQ = document.getElementById("searchFgInput").value.trim().toLowerCase();
 
-  let html = "";
+  // Kelompokkan album berdasarkan sesi (sessionGroupId) agar tampil dalam 1 kartu rapi berisi folder-folder Part Jam
+  const sessionsMap = new Map();
+
   allAlbumsCache.forEach(album => {
     const fgProfile = allUsersCache[album.fgUid] || {};
     const fgName = fgProfile.brand || album.fgBrand || "Fotografer";
-    const fgAvatar = fgProfile.avatar || album.fgAvatar || "app-icon.png";
+    const fgAvatar = fgProfile.avatar || "app-icon.png";
 
-    const matchDate = !dateQ || `${album.date} ${album.title}`.toLowerCase().includes(dateQ);
+    const matchDate = !dateQ || `${album.date} ${album.title} ${album.partLabel || ""}`.toLowerCase().includes(dateQ);
     const matchFg = !fgQ || fgName.toLowerCase().includes(fgQ);
     if (!matchDate || !matchFg) return;
 
@@ -473,23 +549,83 @@ function renderAlbums() {
     if (aiQ) {
       matchingPhotos = matchingPhotos.filter(p =>
         (p.aiSearchText || "").includes(aiQ) ||
-        `${album.title} ${album.sessionTags || ""}`.toLowerCase().includes(aiQ)
+        `${album.title} ${album.sessionTags || ""} ${album.partLabel || ""}`.toLowerCase().includes(aiQ)
       );
     }
-
     if (matchingPhotos.length === 0) return;
 
-    const canDelete = currentUser && (
-      currentUser.uid === album.fgUid ||
+    const groupKey = album.sessionGroupId || album.id;
+    if (!sessionsMap.has(groupKey)) {
+      sessionsMap.set(groupKey, {
+        groupKey,
+        fgUid: album.fgUid,
+        fgName,
+        fgAvatar,
+        title: album.title,
+        date: album.date,
+        startTime: album.startTime,
+        endTime: album.endTime,
+        price: album.price,
+        sessionTags: album.sessionTags,
+        parts: []
+      });
+    }
+    sessionsMap.get(groupKey).parts.push({
+      ...album,
+      filteredPhotos: matchingPhotos
+    });
+  });
+
+  if (sessionsMap.size === 0) {
+    feedEl.innerHTML = `<div class="card empty-state">Tidak ada foto atau folder sesi yang cocok dengan pencarian.</div>`;
+    return;
+  }
+
+  let html = "";
+  sessionsMap.forEach(session => {
+    // Urutkan part dari Part 1 ke Part terakhir
+    session.parts.sort((a, b) => (a.partNumber || 1) - (b.partNumber || 1));
+    const totalPhotosInSession = session.parts.reduce((sum, pt) => sum + pt.filteredPhotos.length, 0);
+
+    const canDeleteSession = currentUser && (
+      currentUser.uid === session.fgUid ||
       currentUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()
     );
 
-    const photosHtml = matchingPhotos.map((p, idx) => {
-      const origIdx = (album.photos || []).indexOf(p);
+    const partsHtml = session.parts.map((part, pIdx) => {
+      // Otomatis buka folder jika sedang mencari AI atau jika hanya ada 1 part
+      const isExpanded = Boolean(aiQ) || session.parts.length === 1 || openFolderIds.has(part.id);
+      const folderTitle = part.partLabel || `Part ${pIdx + 1} (${part.startTime} - ${part.endTime} WIB)`;
+      const coverThumb = part.filteredPhotos[0]?.url || "app-icon.png";
+
+      const thumbsHtml = isExpanded ? part.filteredPhotos.map((p, idx) => {
+        const origIdx = (part.photos || []).indexOf(p);
+        return `
+          <div class="photo-thumb" onclick="openPhotoModal('${part.id}', ${origIdx >= 0 ? origIdx : idx})">
+            <img src="${p.url}" alt="${p.code}" loading="lazy">
+            <span class="thumb-code">${p.code}</span>
+          </div>
+        `;
+      }).join("") : "";
+
       return `
-        <div class="photo-thumb" onclick="openPhotoModal('${album.id}', ${origIdx >= 0 ? origIdx : idx})">
-          <img src="${p.url}" alt="${p.code}" loading="lazy">
-          <span class="thumb-code">${p.code}</span>
+        <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:12px; margin-bottom:8px; overflow:hidden;">
+          <div onclick="togglePartFolder('${part.id}')" style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; cursor:pointer; gap:10px;">
+            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+              <img src="${coverThumb}" alt="Cover" style="width:42px; height:42px; border-radius:8px; object-fit:cover; border:1px solid var(--border); flex-shrink:0;">
+              <div style="min-width:0;">
+                <div style="font-weight:800; font-size:13px; color:var(--text);">📁 ${folderTitle}</div>
+                <div style="font-size:11px; color:var(--muted);">${part.filteredPhotos.length} Foto Preview &bull; Tap untuk ${isExpanded ? "tutup" : "buka"}</div>
+              </div>
+            </div>
+            <span style="font-size:12px; font-weight:800; color:var(--accent); flex-shrink:0;">${isExpanded ? "▲ Tutup" : "▼ Buka"}</span>
+          </div>
+          ${isExpanded ? `
+            <div style="padding:0 10px 10px 10px;">
+              <div class="photo-grid">${thumbsHtml}</div>
+              ${canDeleteSession ? `<button type="button" class="btn btn-danger btn-sm" style="margin-top:8px;" onclick="deleteAlbum('${part.id}')">🗑️ Hapus ${folderTitle}</button>` : ""}
+            </div>
+          ` : ""}
         </div>
       `;
     }).join("");
@@ -497,31 +633,32 @@ function renderAlbums() {
     html += `
       <article class="album-card">
         <div class="album-top">
-          <div class="album-fg-info" onclick="openFgProfileModal('${album.fgUid}')">
-            <img src="${fgAvatar}" alt="${fgName}" class="avatar-sm">
+          <div class="album-fg-info" onclick="openFgProfileModal('${session.fgUid}')">
+            <img src="${session.fgAvatar}" alt="${session.fgName}" class="avatar-sm">
             <div>
-              <span class="album-fg-name">${fgName}</span>
-              <span class="album-time">📅 ${album.date} &bull; ⏰ ${album.startTime} - ${album.endTime} WIB</span>
+              <span class="album-fg-name">${session.fgName}</span>
+              <span class="album-time">📅 ${session.date} &bull; ⏰ ${session.startTime} - ${session.endTime} WIB</span>
             </div>
           </div>
-          <span class="price-badge">Rp ${Number(album.price).toLocaleString("id-ID")}/foto</span>
+          <span class="price-badge">Rp ${Number(session.price).toLocaleString("id-ID")}/foto</span>
         </div>
 
-        <h3 class="album-title">${album.title}</h3>
-        ${album.sessionTags ? `<p class="album-tags">🏷️ ${album.sessionTags}</p>` : ""}
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <h3 class="album-title" style="margin:0;">${session.title}</h3>
+          <span style="font-size:11px; color:var(--muted); font-weight:700;">${session.parts.length} Part (${totalPhotosInSession} Foto)</span>
+        </div>
+        ${session.sessionTags ? `<p class="album-tags">🏷️ ${session.sessionTags}</p>` : ""}
 
-        <div class="photo-grid">${photosHtml}</div>
-
-        ${canDelete ? `<button type="button" class="btn btn-danger btn-sm" style="margin-top:12px;" onclick="deleteAlbum('${album.id}')">🗑️ Hapus Album</button>` : ""}
+        <div style="margin-top:10px;">${partsHtml}</div>
       </article>
     `;
   });
 
-  feedEl.innerHTML = html || `<div class="card empty-state">Tidak ada foto atau sesi yang cocok dengan pencarian.</div>`;
+  feedEl.innerHTML = html;
 }
 
 window.deleteAlbum = async (albumId) => {
-  if (!confirm("Yakin ingin menghapus album foto ini?")) return;
+  if (!confirm("Yakin ingin menghapus folder part foto ini?")) return;
   await deleteDoc(doc(db, "albums", albumId));
   await loadAlbums();
 };
@@ -539,17 +676,15 @@ window.openPhotoModal = (albumId, photoIdx) => {
   document.getElementById("modalPhotoCode").innerText = `Kode: ${photo.code}`;
   const aiLabel = [photo.aiColor, photo.aiPlate].filter(Boolean).join(" • ") || "Terindeks AI";
   document.getElementById("modalAiTags").innerText = `AI: ${aiLabel}`;
-  document.getElementById("modalAlbumTitle").innerText = `${album.title} (${album.date})`;
-  document.getElementById("modalFgInfo").innerText = `Fotografer: ${fgName} • Jam ${album.startTime} - ${album.endTime}`;
+  document.getElementById("modalAlbumTitle").innerText = `${album.title} - ${album.partLabel || album.date}`;
+  document.getElementById("modalFgInfo").innerText = `Fotografer: ${fgName} • Tanggal ${album.date}`;
   document.getElementById("modalPriceText").innerText = `Harga Tebus Full HD: Rp ${Number(album.price).toLocaleString("id-ID")}`;
 
   const msg = encodeURIComponent(
-    `Halo ${fgName}, saya ingin tebus foto Full HD dari MORNING SHOOT:
-` +
-    `- Sesi: ${album.title} (${album.date})
-` +
-    `- Kode Foto: ${photo.code}
-` +
+    `Halo ${fgName}, saya ingin tebus foto Full HD dari MORNING SHOOT:\n` +
+    `- Sesi: ${album.title} (${album.date})\n` +
+    `- Folder: ${album.partLabel || album.startTime + " - " + album.endTime}\n` +
+    `- Kode Foto: ${photo.code}\n` +
     `- Harga: Rp ${Number(album.price).toLocaleString("id-ID")}`
   );
   document.getElementById("modalWaBtn").href = `https://wa.me/${fgWa}?text=${msg}`;
@@ -605,8 +740,8 @@ window.openFgProfileModal = (fgUid) => {
   document.getElementById("fgModalAlbums").innerHTML = fgAlbums.length
     ? fgAlbums.map(a => `
         <div style="background:var(--surface-2); border:1px solid var(--border); padding:10px; border-radius:10px; margin-bottom:8px;">
-          <div style="font-weight:800; font-size:13px;">${a.title}</div>
-          <div style="font-size:11px; color:var(--muted);">📅 ${a.date} (${a.startTime} - ${a.endTime}) &bull; ${(a.photos || []).length} Foto</div>
+          <div style="font-weight:800; font-size:13px;">${a.title} &bull; ${a.partLabel || ""}</div>
+          <div style="font-size:11px; color:var(--muted);">📅 ${a.date} &bull; ${(a.photos || []).length} Foto</div>
         </div>
       `).join("")
     : `<p class="muted">Belum ada album foto yang diunggah.</p>`;
