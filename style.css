@@ -1,5 +1,5 @@
 /* =========================================================
-   MORNING RIDE - CUSTOM LOGO & RACING THEME SYSTEM
+   MORNING RIDE - PRO DESIGN SYSTEM (FIXED & RESPONSIVE)
    ========================================================= */
 :root,
 [data-theme="racing"] {
@@ -68,7 +68,6 @@ body {
   color: var(--text-main);
   padding: 14px 14px 64px 14px;
   line-height: 1.5;
-  transition: background-color 0.25s, color 0.25s;
 }
 
 .container {
@@ -130,7 +129,7 @@ body {
   color: var(--accent-text);
 }
 
-/* HERO BANNER WITH CUSTOM LOGO */
+/* HERO BANNER */
 .hero-banner {
   position: relative;
   border-radius: 18px;
@@ -526,6 +525,17 @@ body {
 .edit-profile-drawer h3 {
   font-size: 14px;
   color: var(--accent);
+  margin-bottom: 10px;
+}
+
+.edit-avatar-preview-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--bg-card-alt);
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
   margin-bottom: 6px;
 }
 
@@ -561,7 +571,7 @@ textarea {
   border: 1px dashed var(--border);
   background: var(--bg-input);
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 12.5px;
 }
 
 .help-text {
@@ -587,7 +597,7 @@ textarea {
 }
 
 .btn-sm {
-  padding: 8px 8px;
+  padding: 9px 8px;
   font-size: 11.5px;
   margin-top: 0;
 }

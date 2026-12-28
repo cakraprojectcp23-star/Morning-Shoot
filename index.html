@@ -14,7 +14,7 @@
   <!-- TOPBAR -->
   <div class="topbar">
     <div class="brand-logo-wrap">
-      <img src="app-icon.png" alt="Logo Morning Ride" class="app-logo-img">
+      <img src="app-icon.png" alt="Logo Morning Ride" class="app-logo-img" onerror="this.style.display='none'">
       <span class="brand-badge">MORNING RIDE</span>
     </div>
     <div class="theme-switcher" aria-label="Pilih Tema">
@@ -24,10 +24,10 @@
     </div>
   </div>
 
-  <!-- HERO BANNER WITH YOUR CUSTOM LOGO -->
+  <!-- HERO BANNER -->
   <header class="hero-banner">
     <div class="hero-overlay">
-      <img src="banner-logo.png" alt="Morning Ride - Ride Photography Community" class="hero-banner-logo">
+      <img src="banner-logo.png" alt="Morning Ride - Ride Photography Community" class="hero-banner-logo" onerror="this.style.display='none'">
       <p class="hero-desc">Cari foto aksi Sunmori lebih cepat &amp; akurat dengan AI Finder (Jenis Motor, Plat Nomor, Warna) dan hubungi langsung fotografernya.</p>
     </div>
   </header>
@@ -49,12 +49,12 @@
       <p class="ai-sub">Filter akurat berdasarkan jenis motor, warna dominan, atau plat nomor yang terdeteksi di sesi liputan.</p>
       
       <div class="ai-grid">
-        <input type="text" id="aiMotorInput" placeholder="Jenis Motor (misal: ZX25R, Vario, NMAX)" oninput="filterPosts()">
-        <input type="text" id="aiColorInput" placeholder="Warna (misal: Hitam, Merah, Biru)" oninput="filterPosts()">
-        <input type="text" id="aiPlateInput" placeholder="Plat Nomor (misal: D 1234 ABC / D)" oninput="filterPosts()">
-        <input type="text" id="searchInput" placeholder="Lokasi / Nama FG (misal: Lembang)" oninput="filterPosts()">
+        <input type="text" id="aiMotorInput" placeholder="Jenis Motor (ZX25R, Vario)" oninput="filterPosts()">
+        <input type="text" id="aiColorInput" placeholder="Warna (Hitam, Merah, Biru)" oninput="filterPosts()">
+        <input type="text" id="aiPlateInput" placeholder="Plat Nomor (D 1234 / D)" oninput="filterPosts()">
+        <input type="text" id="searchInput" placeholder="Lokasi / Nama FG (Lembang)" oninput="filterPosts()">
       </div>
-      <div id="aiResultCount" class="ai-count">Menampilkan semua katalog foto</div>
+      <div id="aiResultCount" class="ai-count">Memuat katalog...</div>
     </div>
 
     <div id="postsList" class="catalog-grid">
@@ -66,7 +66,7 @@
   <section id="directorySection" class="hidden">
     <div class="section-header">
       <h2>Daftar Fotografer Resmi</h2>
-      <p>Lihat profil, bio, Instagram, dan daftar katalog dari setiap fotografer.</p>
+      <p>Lihat profil, bio, Instagram, dan katalog dari setiap fotografer yang telah disetujui.</p>
     </div>
     <div id="fgDirectoryList" class="fg-grid">
       <div class="empty-state">Memuat daftar fotografer...</div>
@@ -84,11 +84,11 @@
         <label>Nama Brand / Fotografer</label>
         <input type="text" id="regBrand" placeholder="Contoh: Morning Ride">
 
-        <label>Foto Profil Akun (Dari Galeri HP)</label>
+        <label>Foto Profil Akun (Opsional - Dari Galeri HP)</label>
         <input type="file" id="regAvatarFile" accept="image/*" class="file-input">
 
         <label>Bio Singkat Fotografer</label>
-        <textarea id="regBio" rows="2" placeholder="Contoh: Spesialis cornering Lembang &amp; Ciwidey. Gear Sony A7III."></textarea>
+        <textarea id="regBio" rows="2" placeholder="Contoh: Spesialis cornering Lembang &amp; Ciwidey."></textarea>
 
         <label>Username Instagram (Tanpa @)</label>
         <input type="text" id="regIg" placeholder="Contoh: morningride.id">
@@ -124,27 +124,33 @@
         </div>
 
         <div class="profile-actions-row">
-          <button type="button" class="btn btn-primary btn-sm" onclick="toggleEditProfile()">Pengaturan Edit Profil &amp; Bio</button>
+          <button type="button" id="btnOpenEditProfile" class="btn btn-primary btn-sm" onclick="toggleEditProfile()">Pengaturan Edit Profil &amp; Bio</button>
           <button type="button" class="btn btn-danger btn-sm" onclick="logoutUser()">Keluar</button>
         </div>
 
         <!-- PENGATURAN EDIT PROFIL -->
         <div id="editProfileBox" class="edit-profile-drawer hidden">
           <h3>Pengaturan Profil Akun</h3>
-          <label>Ganti Foto Profil (Dari Galeri HP)</label>
-          <input type="file" id="editAvatarFile" accept="image/*" class="file-input">
+          
+          <div class="edit-avatar-preview-wrap">
+            <img id="editAvatarPreview" src="" alt="Preview Foto" class="avatar-md">
+            <div style="flex:1;">
+              <label style="margin-top:0;">Pilih Foto Profil Baru (Dari Galeri HP)</label>
+              <input type="file" id="editAvatarFile" accept="image/*" class="file-input" onchange="previewSelectedAvatar(this)">
+            </div>
+          </div>
 
           <label>Nama Brand / Fotografer</label>
-          <input type="text" id="editBrand">
+          <input type="text" id="editBrand" placeholder="Nama Brand kamu">
 
           <label>Halaman Bio / Deskripsi Akun</label>
-          <textarea id="editBio" rows="3" placeholder="Tulis bio, kamera yang dipakai, atau spot favoritmu..."></textarea>
+          <textarea id="editBio" rows="3" placeholder="Tulis bio, kamera yang dipakai, atau spot liputan..."></textarea>
 
           <label>Username Instagram (Tanpa @)</label>
           <input type="text" id="editIg" placeholder="morningride.id">
 
           <label>Nomor WhatsApp (Awali 62)</label>
-          <input type="number" id="editWa">
+          <input type="number" id="editWa" placeholder="6281313037591">
 
           <button type="button" id="btnSaveProfile" class="btn btn-success" onclick="saveProfileChanges()">Simpan Pengaturan Profil</button>
         </div>
@@ -164,13 +170,13 @@
         <input type="url" id="postDrive" placeholder="https://drive.google.com/drive/folders/...">
 
         <label>Tag Jenis Motor (Untuk Pencarian AI)</label>
-        <input type="text" id="postAiMotors" placeholder="Contoh: ZX25R, CBR250RR, R15, Vario 160, NMAX, Aerox">
+        <input type="text" id="postAiMotors" placeholder="Contoh: ZX25R, CBR250RR, R15, Vario 160, NMAX">
 
         <label>Tag Warna Motor / Helm (Untuk Pencarian AI)</label>
         <input type="text" id="postAiColors" placeholder="Contoh: Hitam, Merah, Putih, Biru, Hijau">
 
         <label>Tag Kode / Huruf Plat Nomor (Opsional)</label>
-        <input type="text" id="postAiPlates" placeholder="Contoh: D, B, F, Z, D 4512, B 3920">
+        <input type="text" id="postAiPlates" placeholder="Contoh: D, B, F, Z, D 4512">
 
         <label>Daftar Harga Paket Foto</label>
         <textarea id="postPrice" rows="3" placeholder="1 Foto HD: Rp 15.000&#10;Paket 3 Foto HD: Rp 40.000"></textarea>
