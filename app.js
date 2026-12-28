@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, collection, query, where, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, collection, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const ADMIN_EMAIL = "cakraproject.cp23@gmail.com";
 
@@ -18,674 +18,798 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-let selectedRole = "rider";
-let isRegisterMode = false;
-let currentProfile = null;
-let allAlbums = [];
-let allSets = [];
-let allUsersMap = {};
-let activeAlbumId = null;
-let activeSetId = null;
-let pendingAvatarBase64 = null;
+let authRole = "rider";
+let isRegister = false;
+let currentUser = null;
 
-// THEME SWITCHER
-window.setTheme = (theme) => {
-  document.documentElement.setAttribute("data-theme", theme);
-  localStorage.setItem("ms_theme", theme);
-  document.querySelectorAll(".theme-btn").forEach(b => {
-    b.classList.toggle("active", b.dataset.t === theme);
-  });
-};
-const savedTheme = localStorage.getItem("ms_theme") || "editorial";
-setTheme(savedTheme);
+let collectionsData = [];
+let setsData = [];
+let usersDirectory = {};
+
+let activeReaderColId = null;
+let activeReaderSetName = null;
+let favoritesList = [];
+
+let editingColId = null;
+let editingSetName = null;
+let newAvatarDataUrl = null;
 
 // NAVIGATION
-window.switchView = (viewName) => {
-  document.querySelectorAll(".view-section").forEach(s => s.classList.add("hidden"));
-  document.querySelectorAll(".tab-link").forEach(t => t.classList.remove("active"));
-  document.getElementById("view-" + viewName).classList.remove("hidden");
-  document.getElementById("nav-" + viewName).classList.add("active");
+window.navTo = (page) => {
+  document.querySelectorAll(".px-view").forEach(v => v.classList.add("hidden"));
+  document.querySelectorAll(".px-nav-btn").forEach(b => b.classList.remove("active"));
 
-  if (viewName === "collections") {
-    closeAlbumDetail();
-    loadCollectionsData();
-  } else if (viewName === "photographers") {
-    renderPhotographersDirectory();
+  document.getElementById("view-" + page).classList.remove("hidden");
+  const navBtn = document.getElementById("menu-" + page);
+  if (navBtn) navBtn.classList.add("active");
+
+  if (page === "galleries") {
+    loadAllGalleryData();
+  } else if (page === "photographers") {
+    renderPhotographersPage();
+  } else if (page === "studio" && currentUser) {
+    renderMyCollections();
   }
 };
 
-window.switchStudioTab = (tab) => {
-  document.getElementById("studioUploadPane").classList.toggle("hidden", tab !== "upload");
-  document.getElementById("studioProfilePane").classList.toggle("hidden", tab !== "profile");
-  document.getElementById("studioAdminPane").classList.toggle("hidden", tab !== "admin");
-
-  document.getElementById("stTabUpload").classList.toggle("active", tab === "upload");
-  document.getElementById("stTabProfile").classList.toggle("active", tab === "profile");
-  document.getElementById("stTabAdmin").classList.toggle("active", tab === "admin");
-
-  if (tab === "admin") loadAdminUsersList();
+// AUTH CONTROLS
+window.setAuthRole = (role) => {
+  authRole = role;
+  document.getElementById("tabRoleRider").classList.toggle("active", role === "rider");
+  document.getElementById("tabRoleFg").classList.toggle("active", role === "fg");
+  refreshAuthUi();
 };
 
-// AUTH ROLE & MODE
-window.selectRole = (role) => {
-  selectedRole = role;
-  document.getElementById("roleRiderBtn").classList.toggle("active", role === "rider");
-  document.getElementById("roleFgBtn").classList.toggle("active", role === "fg");
-  updateAuthLabels();
+window.toggleRegMode = () => {
+  isRegister = !isRegister;
+  document.getElementById("authRegFields").classList.toggle("hidden", !isRegister);
+  refreshAuthUi();
 };
 
-window.toggleRegisterMode = () => {
-  isRegisterMode = !isRegisterMode;
-  document.getElementById("registerExtraFields").classList.toggle("hidden", !isRegisterMode);
-  updateAuthLabels();
-};
-
-function updateAuthLabels() {
-  const isFg = selectedRole === "fg";
-  document.getElementById("fgOnlyRegisterFields").classList.toggle("hidden", !(isRegisterMode && isFg));
-  document.getElementById("nameFieldLabel").innerText = isFg ? "Nama Brand / Studio Fotografi" : "Nama Lengkap / Panggilan";
-  document.getElementById("authHeading").innerText = (isRegisterMode ? "Daftar Akun " : "Masuk sebagai ") + (isFg ? "Fotografer (FG)" : "Riders");
-  document.getElementById("btnAuthAction").innerText = isRegisterMode ? "Daftar Sekarang" : "Masuk Sekarang";
-  document.getElementById("btnSwitchAuthMode").innerText = isRegisterMode ? "Sudah punya akun? Masuk di sini" : "Belum punya akun? Daftar Baru";
+function refreshAuthUi() {
+  const isFg = authRole === "fg";
+  document.getElementById("authFgFields").classList.toggle("hidden", !(isRegister && isFg));
+  document.getElementById("authNameLabel").innerText = isFg ? "Nama Studio / Brand Fotografi" : "Nama Lengkap";
+  document.getElementById("authFormTitle").innerText = (isRegister ? "Daftar " : "Masuk sebagai ") + (isFg ? "Photographer (FG)" : "Riders");
+  document.getElementById("btnDoAuth").innerText = isRegister ? "Create Account" : "Sign In";
+  document.getElementById("btnToggleReg").innerText = isRegister ? "Sudah punya akun? Sign In" : "Belum punya akun? Daftar sekarang";
 }
 
-function normalizeWa(raw) {
-  let num = String(raw || "").replace(/[^0-9]/g, "");
-  if (num.startsWith("0")) num = "62" + num.slice(1);
-  return num;
+function formatWa(raw) {
+  let s = String(raw || "").replace(/[^0-9]/g, "");
+  if (s.startsWith("0")) s = "62" + s.slice(1);
+  return s;
 }
 
-window.submitAuth = async () => {
-  const email = document.getElementById("authEmail").value.trim();
-  const pass = document.getElementById("authPassword").value.trim();
+window.processAuth = async () => {
+  const email = document.getElementById("inputAuthEmail").value.trim();
+  const pass = document.getElementById("inputAuthPass").value.trim();
   if (!email || !pass) return alert("Email dan password wajib diisi.");
 
-  const btn = document.getElementById("btnAuthAction");
+  const btn = document.getElementById("btnDoAuth");
   btn.disabled = true;
-  btn.innerText = "Memproses...";
+  btn.innerText = "Please wait...";
 
   try {
-    if (isRegisterMode) {
-      const name = document.getElementById("regName").value.trim();
+    if (isRegister) {
+      const name = document.getElementById("inputRegName").value.trim();
       if (!name) throw new Error("Nama wajib diisi.");
 
       const isAdmin = email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-      const roleToSave = isAdmin ? "fg" : selectedRole;
-      let waNum = "";
+      const role = isAdmin ? "fg" : authRole;
+      let wa = "";
 
-      if (roleToSave === "fg") {
-        waNum = normalizeWa(document.getElementById("regWa").value);
-        if (!waNum) throw new Error("Nomor WhatsApp wajib diisi untuk fotografer.");
+      if (role === "fg") {
+        wa = formatWa(document.getElementById("inputRegWa").value);
+        if (!wa) throw new Error("Nomor WhatsApp wajib diisi untuk fotografer.");
       }
 
       const cred = await createUserWithEmailAndPassword(auth, email, pass);
       await setDoc(doc(db, "users", cred.user.uid), {
-        role: roleToSave,
+        role: role,
         brand: name,
-        wa: waNum,
+        wa: wa,
         email: email,
         ig: "",
         bio: "",
-        linkLabel: "",
+        linkTitle: "",
         linkUrl: "",
         avatar: "",
-        status: (roleToSave === "rider" || isAdmin) ? "approved" : "pending",
+        status: (role === "rider" || isAdmin) ? "approved" : "pending",
         createdAt: Date.now()
       });
-      alert(isAdmin ? "Akun Administrator Cakra Hikari aktif!" : (roleToSave === "fg" ? "Pendaftaran FG berhasil. Menunggu persetujuan Administrator." : "Akun Riders berhasil dibuat!"));
+      alert(isAdmin ? "Akun Administrator aktif!" : (role === "fg" ? "Pendaftaran berhasil. Menunggu persetujuan Administrator Cakra Hikari." : "Akun Riders berhasil dibuat!"));
     } else {
       await signInWithEmailAndPassword(auth, email, pass);
     }
-  } catch (e) {
-    alert("Gagal: " + e.message);
+  } catch (err) {
+    alert("Gagal: " + err.message);
   } finally {
     btn.disabled = false;
-    updateAuthLabels();
+    refreshAuthUi();
   }
 };
 
-window.handleLogout = () => signOut(auth);
+window.doLogout = () => signOut(auth);
 
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
-    currentProfile = null;
-    document.getElementById("authContainer").classList.remove("hidden");
-    document.getElementById("loggedInDashboard").classList.add("hidden");
+    currentUser = null;
+    document.getElementById("studioAuthCard").classList.remove("hidden");
+    document.getElementById("studioWorkspace").classList.add("hidden");
     return;
   }
 
-  document.getElementById("authContainer").classList.add("hidden");
-  document.getElementById("loggedInDashboard").classList.remove("hidden");
+  document.getElementById("studioAuthCard").classList.add("hidden");
+  document.getElementById("studioWorkspace").classList.remove("hidden");
 
   const snap = await getDoc(doc(db, "users", user.uid));
   const isAdmin = user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
 
   if (snap.exists()) {
-    currentProfile = { uid: user.uid, ...snap.data() };
-    // Auto-heal admin privileges and WA format
-    if (isAdmin && (currentProfile.status !== "approved" || currentProfile.role !== "fg")) {
-      currentProfile.status = "approved";
-      currentProfile.role = "fg";
+    currentUser = { uid: user.uid, ...snap.data() };
+    if (isAdmin && (currentUser.status !== "approved" || currentUser.role !== "fg")) {
+      currentUser.status = "approved";
+      currentUser.role = "fg";
       await setDoc(doc(db, "users", user.uid), { status: "approved", role: "fg" }, { merge: true });
     }
-    if (currentProfile.wa && currentProfile.wa.startsWith("0")) {
-      currentProfile.wa = normalizeWa(currentProfile.wa);
-      await setDoc(doc(db, "users", user.uid), { wa: currentProfile.wa }, { merge: true });
+    if (currentUser.wa && currentUser.wa.startsWith("0")) {
+      currentUser.wa = formatWa(currentUser.wa);
+      await setDoc(doc(db, "users", user.uid), { wa: currentUser.wa }, { merge: true });
     }
   } else {
-    currentProfile = {
+    currentUser = {
       uid: user.uid,
       role: isAdmin ? "fg" : "rider",
       brand: isAdmin ? "MORNING SHOOT" : user.email.split("@")[0],
       email: user.email,
       wa: "",
-      status: isAdmin ? "approved" : "approved"
+      status: "approved"
     };
-    await setDoc(doc(db, "users", user.uid), currentProfile);
+    await setDoc(doc(db, "users", user.uid), currentUser);
   }
 
-  document.getElementById("dashDisplayName").innerText = currentProfile.brand || currentProfile.email;
-  document.getElementById("dashAvatarImg").src = currentProfile.avatar || "app-icon.png";
+  document.getElementById("studioUserName").innerText = currentUser.brand || currentUser.email;
+  document.getElementById("studioUserAvatar").src = currentUser.avatar || "app-icon.png";
 
-  const roleBadge = document.getElementById("dashRoleBadge");
-  const isRider = currentProfile.role === "rider" && !isAdmin;
-  const isApprovedFg = (currentProfile.role === "fg" && currentProfile.status === "approved") || isAdmin;
+  const isRider = currentUser.role === "rider" && !isAdmin;
+  const isApprovedFg = (currentUser.role === "fg" && currentUser.status === "approved") || isAdmin;
 
-  roleBadge.innerText = isAdmin ? "ADMINISTRATOR" : (isRider ? "RIDERS" : (isApprovedFg ? "FOTOGRAFER AKTIF" : "MENUNGGU PERSETUJUAN"));
+  document.getElementById("studioUserBadge").innerText = isAdmin ? "ADMIN" : (isRider ? "RIDERS" : (isApprovedFg ? "VERIFIED FG" : "PENDING"));
 
-  document.getElementById("riderWelcomeCard").classList.toggle("hidden", !isRider);
-  document.getElementById("fgPendingCard").classList.toggle("hidden", isRider || isApprovedFg);
-  document.getElementById("fgStudioArea").classList.toggle("hidden", !isApprovedFg);
-  document.getElementById("stTabAdmin").classList.toggle("hidden", !isAdmin);
+  document.getElementById("riderDashboardPane").classList.toggle("hidden", !isRider);
+  document.getElementById("pendingFgPane").classList.toggle("hidden", isRider || isApprovedFg);
+  document.getElementById("fgWorkspacePane").classList.toggle("hidden", !isApprovedFg);
+  document.getElementById("stMenuAdmin").classList.toggle("hidden", !isAdmin);
 
   if (isApprovedFg) {
-    fillProfileEditForm();
-    await loadCollectionsData();
-    populateOwnAlbumsDropdown();
+    loadProfileFormFields();
+    await loadAllGalleryData();
+    switchStudioView("collections");
   }
 });
 
-// IMAGE COMPRESSION (NO WATERMARK ADDED)
-function compressImageFile(file, maxWidth = 1000, quality = 0.72) {
+// STUDIO SUB-VIEWS
+window.switchStudioView = (v) => {
+  document.getElementById("stViewCollections").classList.toggle("hidden", v !== "collections");
+  document.getElementById("stViewCollectionEditor").classList.toggle("hidden", v !== "editor");
+  document.getElementById("stViewProfile").classList.toggle("hidden", v !== "profile");
+  document.getElementById("stViewAdmin").classList.toggle("hidden", v !== "admin");
+
+  document.getElementById("stMenuCollections").classList.toggle("active", v === "collections" || v === "editor");
+  document.getElementById("stMenuProfile").classList.toggle("active", v === "profile");
+  document.getElementById("stMenuAdmin").classList.toggle("active", v === "admin");
+
+  if (v === "collections") renderMyCollections();
+  if (v === "admin") renderAdminFgList();
+};
+
+// NEW COLLECTION MODAL
+window.openNewCollectionModal = () => {
+  document.getElementById("newCollectionModal").classList.remove("hidden");
+};
+window.closeNewCollectionModal = () => {
+  document.getElementById("newCollectionModal").classList.add("hidden");
+};
+
+window.createCollectionSubmit = async () => {
+  const title = document.getElementById("colTitleInput").value.trim();
+  const dateVal = document.getElementById("colDateInput").value;
+  const price = Number(document.getElementById("colPriceInput").value || 20000);
+  const firstSet = document.getElementById("colFirstSetInput").value.trim() || "Sesi Utama";
+
+  if (!title || !dateVal) return alert("Judul koleksi dan tanggal wajib diisi.");
+  if (price < 20000) return alert("Harga per foto HD minimal Rp 20.000.");
+
+  try {
+    const docRef = await addDoc(collection(db, "albums"), {
+      fgUid: currentUser.uid,
+      fgBrand: currentUser.brand,
+      fgWa: currentUser.wa,
+      title: title,
+      date: dateVal,
+      price: price,
+      setsOrder: [firstSet],
+      coverPhoto: "",
+      createdAt: Date.now()
+    });
+
+    closeNewCollectionModal();
+    document.getElementById("colTitleInput").value = "";
+    await loadAllGalleryData();
+    openCollectionEditor(docRef.id, firstSet);
+  } catch (err) {
+    alert("Gagal membuat koleksi: " + err.message);
+  }
+};
+
+function renderMyCollections() {
+  if (!currentUser) return;
+  const mine = collectionsData.filter(c => c.fgUid === currentUser.uid);
+  const grid = document.getElementById("myCollectionsGrid");
+
+  if (mine.length === 0) {
+    grid.innerHTML = `<div class="px-empty">Belum ada Collection. Klik <strong>+ New Collection</strong> untuk mulai mengunggah foto.</div>`;
+    return;
+  }
+
+  grid.innerHTML = mine.map(c => {
+    const colSets = setsData.filter(s => s.albumId === c.id);
+    const totalPhotos = colSets.reduce((acc, s) => acc + (s.photos ? s.photos.length : 0), 0);
+    return `
+      <div class="px-col-card" onclick="openCollectionEditor('${c.id}')">
+        <div class="px-col-cover">
+          ${c.coverPhoto ? `<img src="${c.coverPhoto}" alt="${c.title}">` : `<div class="px-col-placeholder">NO COVER PHOTO YET</div>`}
+        </div>
+        <div class="px-col-meta-top">
+          <span>${c.date}</span>
+          <span>${totalPhotos} PHOTOS</span>
+        </div>
+        <div class="px-col-title">${c.title}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+// PIXIESET COLLECTION EDITOR (SETS & PHOTO BATCH UPLOAD)
+window.openCollectionEditor = (colId, preselectSet = null) => {
+  editingColId = colId;
+  const col = collectionsData.find(c => c.id === colId);
+  if (!col) return;
+
+  const setsList = getOrderedSetNames(col);
+  editingSetName = preselectSet || setsList[0] || "Sesi Utama";
+
+  document.getElementById("editorCollectionTitle").innerText = col.title;
+  switchStudioView("editor");
+  renderEditorSidebarAndGrid();
+};
+
+function getOrderedSetNames(col) {
+  const fromDoc = Array.isArray(col.setsOrder) ? [...col.setsOrder] : [];
+  const fromChunks = setsData.filter(s => s.albumId === col.id).map(s => s.baseSetName || s.setName);
+  fromChunks.forEach(name => {
+    if (name && !fromDoc.includes(name)) fromDoc.push(name);
+  });
+  return fromDoc.length > 0 ? fromDoc : ["Sesi Utama"];
+}
+
+window.promptAddNewSet = async () => {
+  const newName = prompt("Masukkan nama Set / Sesi Jam baru (contoh: Sesi 08.00 - 09.00 WIB):");
+  if (!newName || !newName.trim()) return;
+
+  const cleanName = newName.trim();
+  const col = collectionsData.find(c => c.id === editingColId);
+  const updatedSets = getOrderedSetNames(col);
+  if (!updatedSets.includes(cleanName)) {
+    updatedSets.push(cleanName);
+    await updateDoc(doc(db, "albums", editingColId), { setsOrder: updatedSets });
+    col.setsOrder = updatedSets;
+  }
+  editingSetName = cleanName;
+  renderEditorSidebarAndGrid();
+};
+
+window.selectEditorSet = (setName) => {
+  editingSetName = setName;
+  renderEditorSidebarAndGrid();
+};
+
+function renderEditorSidebarAndGrid() {
+  const col = collectionsData.find(c => c.id === editingColId);
+  const setNames = getOrderedSetNames(col);
+
+  document.getElementById("editorSetsList").innerHTML = setNames.map(name => {
+    const count = getPhotosForSet(editingColId, name).length;
+    return `
+      <div class="px-set-item ${name === editingSetName ? 'active' : ''}" onclick="selectEditorSet('${name.replace(/'/g, "\'")}')">
+        <span>${name}</span>
+        <span class="px-muted">${count}</span>
+      </div>
+    `;
+  }).join("");
+
+  document.getElementById("editorActiveSetLabel").innerText = `Active Set: ${editingSetName}`;
+
+  const photos = getPhotosForSet(editingColId, editingSetName);
+  const grid = document.getElementById("editorPhotosGrid");
+
+  if (photos.length === 0) {
+    grid.innerHTML = `<div class="px-empty">Set ini masih kosong. Tap <strong>+ Add Photos</strong> di kanan atas untuk memilih banyak foto dari galeri HP (tanpa watermark tambahan dari web).</div>`;
+    return;
+  }
+
+  grid.innerHTML = photos.map((p, idx) => `
+    <div class="px-ed-photo">
+      <img src="${p.url}" alt="${p.name}">
+      <div class="px-ed-photo-bar">
+        <button type="button" onclick="setCollectionCover('${p.chunkId}', ${p.indexInChunk})">Set Cover</button>
+        <button type="button" style="color:#dc2626;" onclick="removeSinglePhoto('${p.chunkId}', ${p.indexInChunk})">Hapus</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function getPhotosForSet(colId, setName) {
+  const chunks = setsData.filter(s => s.albumId === colId && (s.baseSetName || s.setName) === setName);
+  const result = [];
+  chunks.forEach(ch => {
+    (ch.photos || []).forEach((p, idx) => {
+      result.push({ ...p, chunkId: ch.id, indexInChunk: idx });
+    });
+  });
+  return result;
+}
+
+// IMAGE COMPRESSION (NO WATERMARK) & LOCAL AI TAGGER
+function processImageClean(file, maxW = 1024, quality = 0.72) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = (ev) => {
+    reader.onload = (e) => {
       const img = new Image();
       img.onload = () => {
         let w = img.width;
         let h = img.height;
-        if (w > maxWidth) {
-          h = Math.round((h * maxWidth) / w);
-          w = maxWidth;
+        if (w > maxW) {
+          h = Math.round((h * maxW) / w);
+          w = maxW;
         }
         const canvas = document.createElement("canvas");
         canvas.width = w;
         canvas.height = h;
         const ctx = canvas.getContext("2d");
         ctx.drawImage(img, 0, 0, w, h);
+
+        // Quick AI color detection
+        const sample = ctx.getImageData(Math.floor(w * 0.25), Math.floor(h * 0.25), Math.floor(w * 0.5), Math.floor(h * 0.5)).data;
+        let r = 0, g = 0, b = 0, n = 0;
+        for (let i = 0; i < sample.length; i += 40) {
+          r += sample[i]; g += sample[i + 1]; b += sample[i + 2]; n++;
+        }
+        r = Math.round(r / n); g = Math.round(g / n); b = Math.round(b / n);
+        let color = "Hitam Gelap";
+        if (r > 180 && g > 180 && b > 180) color = "Putih Silver";
+        else if (r > 150 && g < 90 && b < 90) color = "Merah";
+        else if (b > 140 && r < 100) color = "Biru";
+        else if (g > 140 && r < 110) color = "Hijau";
+        else if (r > 180 && g > 140 && b < 90) color = "Kuning Oranye";
+
+        const cleanFileName = file.name.replace(/\.[^/.]+$/, "").replace(/[_-]/g, " ");
         resolve({
-          dataUrl: canvas.toDataURL("image/jpeg", quality),
-          canvas: canvas
+          url: canvas.toDataURL("image/jpeg", quality),
+          aiTags: `${color} ${cleanFileName}`
         });
       };
       img.onerror = reject;
-      img.src = ev.target.result;
+      img.src = e.target.result;
     };
     reader.onerror = reject;
     reader.readAsDataURL(file);
   });
 }
 
-// LOCAL AI COLOR & KEYWORD EXTRACTOR (FAST & NO API KEY NEEDED)
-function analyzePhotoLocally(canvas, fileName) {
-  const ctx = canvas.getContext("2d");
-  const w = canvas.width;
-  const h = canvas.height;
-  // Sample center area where bike/rider usually is
-  const data = ctx.getImageData(Math.floor(w * 0.25), Math.floor(h * 0.25), Math.floor(w * 0.5), Math.floor(h * 0.5)).data;
-  let r = 0, g = 0, b = 0, count = 0;
-  for (let i = 0; i < data.length; i += 40) {
-    r += data[i];
-    g += data[i + 1];
-    b += data[i + 2];
-    count++;
-  }
-  r = Math.round(r / count);
-  g = Math.round(g / count);
-  b = Math.round(b / count);
+window.handleBatchPhotoUpload = async (event) => {
+  const files = event.target.files;
+  if (!files || files.length === 0 || !editingColId) return;
 
-  let colorTag = "Hitam Gelap";
-  if (r > 180 && g > 180 && b > 180) colorTag = "Putih Silver";
-  else if (r > 150 && g < 90 && b < 90) colorTag = "Merah";
-  else if (b > 140 && r < 100) colorTag = "Biru";
-  else if (g > 140 && r < 110) colorTag = "Hijau";
-  else if (r > 180 && g > 140 && b < 90) colorTag = "Kuning Oranye";
-
-  const cleanName = fileName.replace(/\.[^/.]+$/, "").replace(/[_-]/g, " ");
-  return `${colorTag} ${cleanName}`;
-}
-
-// CREATE MAIN ALBUM
-window.createNewAlbum = async () => {
-  const title = document.getElementById("newAlbumTitle").value.trim();
-  const dateVal = document.getElementById("newAlbumDate").value;
-  const price = Number(document.getElementById("newAlbumPrice").value || 20000);
-  const note = document.getElementById("newAlbumNote").value.trim();
-
-  if (!title || !dateVal) return alert("Judul event dan tanggal wajib diisi.");
-  if (price < 20000) return alert("Harga tebus foto minimal Rp 20.000.");
+  const statusBox = document.getElementById("editorUploadStatus");
+  statusBox.classList.remove("hidden");
 
   try {
-    await addDoc(collection(db, "albums"), {
-      fgUid: currentProfile.uid,
-      fgBrand: currentProfile.brand,
-      fgWa: currentProfile.wa,
-      title: title,
-      date: dateVal,
-      price: price,
-      note: note || `Rp ${price.toLocaleString("id-ID")} / foto HD`,
-      coverPhoto: "",
-      createdAt: Date.now()
-    });
-    alert("Album utama berhasil dibuat! Sekarang pilih album tersebut untuk menambahkan Sub-Folder Jam.");
-    document.getElementById("newAlbumTitle").value = "";
-    document.getElementById("newAlbumNote").value = "";
-    await loadCollectionsData();
-    populateOwnAlbumsDropdown();
-  } catch (e) {
-    alert("Gagal membuat album: " + e.message);
-  }
-};
-
-// UPLOAD PHOTOS INTO SPECIFIC TIME SET (PIXIESET STYLE)
-window.uploadPhotosToSet = async () => {
-  const albumId = document.getElementById("selectTargetAlbum").value;
-  const setName = document.getElementById("setTimeName").value.trim();
-  const files = document.getElementById("setPhotosInput").files;
-
-  if (!albumId) return alert("Pilih Album Tujuan terlebih dahulu.");
-  if (!setName) return alert("Isi Nama Sub-Folder / Sesi Jam (misal: Sesi 07.00 - 08.00 WIB).");
-  if (!files || files.length === 0) return alert("Pilih minimal 1 foto dari galeri.");
-
-  const btn = document.getElementById("btnUploadSet");
-  const prog = document.getElementById("uploadProgressBox");
-  btn.disabled = true;
-  prog.classList.remove("hidden");
-
-  try {
-    let currentBatch = [];
-    let currentBytes = 0;
-    let partIndex = 1;
-    let firstCover = "";
+    let batch = [];
+    let batchBytes = 0;
+    let firstPhotoUrl = "";
 
     for (let i = 0; i < files.length; i++) {
-      prog.innerText = `Memproses foto ${i + 1} dari ${files.length} (Kompresi & AI Tagging)...`;
-      const { dataUrl, canvas } = await compressImageFile(files[i], 960, 0.70);
-      if (!firstCover) firstCover = dataUrl;
+      statusBox.innerText = `Uploading ${i + 1} of ${files.length} photos to "${editingSetName}"...`;
+      const processed = await processImageClean(files[i], 1000, 0.72);
+      if (!firstPhotoUrl) firstPhotoUrl = processed.url;
 
-      const aiTags = analyzePhotoLocally(canvas, files[i].name);
-      const photoObj = {
+      const item = {
         name: files[i].name,
-        url: dataUrl,
-        aiTags: aiTags
+        url: processed.url,
+        aiTags: processed.aiTags
       };
 
-      const itemSize = JSON.stringify(photoObj).length;
-      if (currentBytes + itemSize > 650000 && currentBatch.length > 0) {
+      const size = JSON.stringify(item).length;
+      if (batchBytes + size > 650000 && batch.length > 0) {
         await addDoc(collection(db, "album_sets"), {
-          albumId: albumId,
-          fgUid: currentProfile.uid,
-          setName: partIndex === 1 ? setName : `${setName} (Part ${partIndex})`,
-          photos: currentBatch,
-          createdAt: Date.now() + partIndex
+          albumId: editingColId,
+          fgUid: currentUser.uid,
+          baseSetName: editingSetName,
+          setName: editingSetName,
+          photos: batch,
+          createdAt: Date.now() + i
         });
-        partIndex++;
-        currentBatch = [];
-        currentBytes = 0;
+        batch = [];
+        batchBytes = 0;
       }
-
-      currentBatch.push(photoObj);
-      currentBytes += itemSize;
+      batch.push(item);
+      batchBytes += size;
     }
 
-    if (currentBatch.length > 0) {
+    if (batch.length > 0) {
       await addDoc(collection(db, "album_sets"), {
-        albumId: albumId,
-        fgUid: currentProfile.uid,
-        setName: partIndex === 1 ? setName : `${setName} (Part ${partIndex})`,
-        photos: currentBatch,
-        createdAt: Date.now() + partIndex
+        albumId: editingColId,
+        fgUid: currentUser.uid,
+        baseSetName: editingSetName,
+        setName: editingSetName,
+        photos: batch,
+        createdAt: Date.now() + files.length
       });
     }
 
-    // Set album cover if empty
-    const targetAlbum = allAlbums.find(a => a.id === albumId);
-    if (targetAlbum && !targetAlbum.coverPhoto && firstCover) {
-      await updateDoc(doc(db, "albums", albumId), { coverPhoto: firstCover });
+    const col = collectionsData.find(c => c.id === editingColId);
+    if (col && !col.coverPhoto && firstPhotoUrl) {
+      await updateDoc(doc(db, "albums", editingColId), { coverPhoto: firstPhotoUrl });
     }
 
-    alert(`Berhasil mengunggah ${files.length} foto ke "${setName}"!`);
-    document.getElementById("setTimeName").value = "";
-    document.getElementById("setPhotosInput").value = "";
-    await loadCollectionsData();
-    populateOwnAlbumsDropdown();
-  } catch (e) {
-    alert("Terjadi kesalahan saat upload: " + e.message);
+    event.target.value = "";
+    await loadAllGalleryData();
+    renderEditorSidebarAndGrid();
+  } catch (err) {
+    alert("Upload gagal: " + err.message);
   } finally {
-    btn.disabled = false;
-    prog.classList.add("hidden");
+    statusBox.classList.add("hidden");
   }
 };
 
-function populateOwnAlbumsDropdown() {
-  if (!currentProfile) return;
-  const sel = document.getElementById("selectTargetAlbum");
-  const myAlbums = allAlbums.filter(a => a.fgUid === currentProfile.uid);
-  sel.innerHTML = `<option value="">-- Pilih Album Anda (${myAlbums.length}) --</option>` +
-    myAlbums.map(a => `<option value="${a.id}">${a.title} (${a.date})</option>`).join("");
-
-  const listBox = document.getElementById("fgOwnAlbumsContainer");
-  if (myAlbums.length === 0) {
-    listBox.innerHTML = `<p class="muted-text">Belum ada album. Buat album utama di form nomor 1 di atas.</p>`;
-    return;
-  }
-
-  listBox.innerHTML = myAlbums.map(alb => {
-    const sets = allSets.filter(s => s.albumId === alb.id);
-    return `
-      <div class="manage-album-item">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <strong>${alb.title}</strong>
-          <button type="button" class="btn-mini-del" onclick="deleteWholeAlbum('${alb.id}')">Hapus Album</button>
-        </div>
-        <div class="muted-text">${alb.date} &bull; ${sets.length} Sub-Folder Jam</div>
-        ${sets.map(s => `
-          <div class="manage-set-row">
-            <span>📁 ${s.setName} (${(s.photos || []).length} foto)</span>
-            <button type="button" class="btn-mini-del" onclick="deleteSingleSet('${s.id}')">Hapus</button>
-          </div>
-        `).join("")}
-      </div>
-    `;
-  }).join("");
-}
-
-window.deleteSingleSet = async (setId) => {
-  if (!confirm("Hapus sub-folder jam ini beserta fotonya?")) return;
-  await deleteDoc(doc(db, "album_sets", setId));
-  await loadCollectionsData();
-  populateOwnAlbumsDropdown();
+window.setCollectionCover = async (chunkId, idx) => {
+  const chunk = setsData.find(s => s.id === chunkId);
+  if (!chunk || !chunk.photos[idx]) return;
+  const url = chunk.photos[idx].url;
+  await updateDoc(doc(db, "albums", editingColId), { coverPhoto: url });
+  const col = collectionsData.find(c => c.id === editingColId);
+  if (col) col.coverPhoto = url;
+  alert("Sampul utama (Cover) Collection berhasil diperbarui!");
 };
 
-window.deleteWholeAlbum = async (albumId) => {
-  if (!confirm("Hapus seluruh album ini?")) return;
-  const sets = allSets.filter(s => s.albumId === albumId);
-  for (const s of sets) {
-    await deleteDoc(doc(db, "album_sets", s.id));
+window.removeSinglePhoto = async (chunkId, idx) => {
+  if (!confirm("Hapus foto ini?")) return;
+  const chunk = setsData.find(s => s.id === chunkId);
+  if (!chunk) return;
+  const updated = [...chunk.photos];
+  updated.splice(idx, 1);
+  if (updated.length === 0) {
+    await deleteDoc(doc(db, "album_sets", chunkId));
+  } else {
+    await updateDoc(doc(db, "album_sets", chunkId), { photos: updated });
   }
-  await deleteDoc(doc(db, "albums", albumId));
-  await loadCollectionsData();
-  populateOwnAlbumsDropdown();
+  await loadAllGalleryData();
+  renderEditorSidebarAndGrid();
 };
 
-// LOAD PUBLIC COLLECTIONS & USERS
-async function loadCollectionsData() {
-  const [usersSnap, albumsSnap, setsSnap] = await Promise.all([
+window.deleteCurrentCollection = async () => {
+  if (!confirm("Hapus seluruh Collection ini beserta semua Set dan fotonya?")) return;
+  const related = setsData.filter(s => s.albumId === editingColId);
+  for (const r of related) {
+    await deleteDoc(doc(db, "album_sets", r.id));
+  }
+  await deleteDoc(doc(db, "albums", editingColId));
+  await loadAllGalleryData();
+  switchStudioView("collections");
+};
+
+// =========================================================
+// PUBLIC CLIENT GALLERY & READER (PIXIESET EXPERIENCE)
+// =========================================================
+async function loadAllGalleryData() {
+  const [uSnap, aSnap, sSnap] = await Promise.all([
     getDocs(collection(db, "users")),
     getDocs(query(collection(db, "albums"), orderBy("createdAt", "desc"))),
     getDocs(query(collection(db, "album_sets"), orderBy("createdAt", "asc")))
   ]);
 
-  allUsersMap = {};
-  usersSnap.forEach(d => { allUsersMap[d.id] = { uid: d.id, ...d.data() }; });
+  usersDirectory = {};
+  uSnap.forEach(d => { usersDirectory[d.id] = { uid: d.id, ...d.data() }; });
 
-  allAlbums = [];
-  albumsSnap.forEach(d => { allAlbums.push({ id: d.id, ...d.data() }); });
+  collectionsData = [];
+  aSnap.forEach(d => { collectionsData.push({ id: d.id, ...d.data() }); });
 
-  allSets = [];
-  setsSnap.forEach(d => { allSets.push({ id: d.id, ...d.data() }); });
+  setsData = [];
+  sSnap.forEach(d => { setsData.push({ id: d.id, ...d.data() }); });
 
-  filterCollections();
+  renderPublicGalleries();
 }
 
-window.filterCollections = () => {
-  const aiQuery = document.getElementById("searchAiInput").value.trim().toLowerCase();
-  const metaQuery = document.getElementById("searchMetaInput").value.trim().toLowerCase();
-  const grid = document.getElementById("albumsGrid");
+window.renderPublicGalleries = () => {
+  const q = (document.getElementById("globalSearchInput").value || "").trim().toLowerCase();
+  const grid = document.getElementById("publicCollectionsGrid");
 
-  const filtered = allAlbums.filter(alb => {
-    const metaMatch = !metaQuery ||
-      (alb.title || "").toLowerCase().includes(metaQuery) ||
-      (alb.date || "").toLowerCase().includes(metaQuery) ||
-      (alb.fgBrand || "").toLowerCase().includes(metaQuery);
+  const filtered = collectionsData.filter(col => {
+    if (!q) return true;
+    const metaHit = (col.title || "").toLowerCase().includes(q) ||
+      (col.date || "").toLowerCase().includes(q) ||
+      (col.fgBrand || "").toLowerCase().includes(q);
+    if (metaHit) return true;
 
-    if (!metaMatch) return false;
-    if (!aiQuery) return true;
-
-    const sets = allSets.filter(s => s.albumId === alb.id);
-    return sets.some(s => (s.photos || []).some(p => (p.aiTags || "").toLowerCase().includes(aiQuery)));
+    const colSets = setsData.filter(s => s.albumId === col.id);
+    return colSets.some(s => (s.photos || []).some(p => (p.aiTags || "").toLowerCase().includes(q)));
   });
 
   if (filtered.length === 0) {
-    grid.innerHTML = `<div class="empty-state">Tidak ada koleksi foto yang cocok dengan pencarian Anda.</div>`;
+    grid.innerHTML = `<div class="px-empty">Belum ada koleksi galeri yang sesuai dengan pencarian Anda.</div>`;
     return;
   }
 
-  grid.innerHTML = filtered.map(alb => {
-    const fg = allUsersMap[alb.fgUid] || {};
-    const sets = allSets.filter(s => s.albumId === alb.id);
-    const totalPhotos = sets.reduce((sum, s) => sum + (s.photos ? s.photos.length : 0), 0);
-    const avatarSrc = fg.avatar || "app-icon.png";
+  grid.innerHTML = filtered.map(col => {
+    const fg = usersDirectory[col.fgUid] || {};
+    const colSets = setsData.filter(s => s.albumId === col.id);
+    const total = colSets.reduce((sum, s) => sum + (s.photos ? s.photos.length : 0), 0);
 
     return `
-      <div class="album-card" onclick="openAlbumDetail('${alb.id}')">
-        <div class="album-cover-wrap">
-          ${alb.coverPhoto ? `<img src="${alb.coverPhoto}" alt="${alb.title}">` : `<div class="album-cover-placeholder">${alb.title}</div>`}
-          <span class="album-badge-count">${sets.length} Sesi &bull; ${totalPhotos} Foto</span>
+      <div class="px-col-card" onclick="openClientReader('${col.id}')">
+        <div class="px-col-cover">
+          ${col.coverPhoto ? `<img src="${col.coverPhoto}" alt="${col.title}">` : `<div class="px-col-placeholder">${col.title}</div>`}
         </div>
-        <div class="album-body">
-          <div class="album-fg-row">
-            <img src="${avatarSrc}" alt="FG" class="album-fg-avatar">
-            <span class="album-fg-name">${fg.brand || alb.fgBrand}</span>
-          </div>
-          <div class="album-title">${alb.title}</div>
-          <div class="album-meta">${alb.date} &bull; Mulai Rp ${Number(alb.price || 20000).toLocaleString("id-ID")}</div>
+        <div class="px-col-meta-top">
+          <span>${fg.brand || col.fgBrand}</span>
+          <span>${col.date} &bull; ${total} PHOTOS</span>
         </div>
+        <div class="px-col-title">${col.title}</div>
       </div>
     `;
   }).join("");
 };
 
-// PIXIESET ALBUM DETAIL VIEW
-window.openAlbumDetail = (albumId) => {
-  activeAlbumId = albumId;
-  const alb = allAlbums.find(a => a.id === albumId);
-  if (!alb) return;
+window.openClientReader = (colId) => {
+  activeReaderColId = colId;
+  favoritesList = [];
+  updateFavBadge();
 
-  const fg = allUsersMap[alb.fgUid] || {};
-  const sets = allSets.filter(s => s.albumId === albumId);
+  const col = collectionsData.find(c => c.id === colId);
+  if (!col) return;
 
-  document.getElementById("albumsGrid").classList.add("hidden");
-  document.getElementById("albumDetailView").classList.remove("hidden");
+  const fg = usersDirectory[col.fgUid] || {};
+  const setNames = getOrderedSetNames(col);
+  activeReaderSetName = setNames[0] || "Sesi Utama";
 
-  document.getElementById("albumDetailHeader").innerHTML = `
-    <div class="album-fg-row">
-      <img src="${fg.avatar || 'app-icon.png'}" class="album-fg-avatar">
-      <span class="album-fg-name">${fg.brand || alb.fgBrand}</span>
-    </div>
-    <h2 style="font-size:22px; margin:4px 0;">${alb.title}</h2>
-    <p class="muted-text">${alb.date} &bull; ${alb.note || ''}</p>
-  `;
+  document.getElementById("view-galleries").classList.add("hidden");
+  document.getElementById("view-client-reader").classList.remove("hidden");
 
-  if (sets.length === 0) {
-    document.getElementById("setsTabsContainer").innerHTML = `<span class="muted-text">Belum ada sesi jam di album ini.</span>`;
-    document.getElementById("photosMasonryGrid").innerHTML = "";
-    return;
-  }
+  const hero = document.getElementById("readerHeroCover");
+  hero.style.backgroundImage = col.coverPhoto ? `url('${col.coverPhoto}')` : "none";
 
-  activeSetId = sets[0].id;
-  renderSetsTabs(sets);
-  renderPhotosInActiveSet();
+  document.getElementById("readerFgLabel").innerText = fg.brand || col.fgBrand;
+  document.getElementById("readerAlbumTitle").innerText = col.title;
+  document.getElementById("readerAlbumDate").innerText = `${col.date} • HD FILE RP ${Number(col.price || 20000).toLocaleString("id-ID")}`;
+
+  renderReaderSetsBar(setNames);
+  renderReaderPhotos();
+  window.scrollTo({ top: 0, behavior: "smooth" });
 };
 
-window.closeAlbumDetail = () => {
-  activeAlbumId = null;
-  document.getElementById("albumDetailView").classList.add("hidden");
-  document.getElementById("albumsGrid").classList.remove("hidden");
+window.closeClientReader = () => {
+  document.getElementById("view-client-reader").classList.add("hidden");
+  document.getElementById("view-galleries").classList.remove("hidden");
 };
 
-function renderSetsTabs(sets) {
-  document.getElementById("setsTabsContainer").innerHTML = sets.map(s => `
-    <button type="button" class="set-pill ${s.id === activeSetId ? 'active' : ''}" onclick="selectAlbumSet('${s.id}')">
-      ${s.setName} (${(s.photos || []).length})
+window.scrollToGalleryGrid = () => {
+  document.getElementById("galleryGridAnchor").scrollIntoView({ behavior: "smooth" });
+};
+
+function renderReaderSetsBar(setNames) {
+  document.getElementById("readerSetsBar").innerHTML = setNames.map(name => `
+    <button type="button" class="px-set-tab ${name === activeReaderSetName ? 'active' : ''}" onclick="switchReaderSet('${name.replace(/'/g, "\'")}')">
+      ${name}
     </button>
   `).join("");
 }
 
-window.selectAlbumSet = (setId) => {
-  activeSetId = setId;
-  const sets = allSets.filter(s => s.albumId === activeAlbumId);
-  renderSetsTabs(sets);
-  renderPhotosInActiveSet();
+window.switchReaderSet = (setName) => {
+  activeReaderSetName = setName;
+  const col = collectionsData.find(c => c.id === activeReaderColId);
+  renderReaderSetsBar(getOrderedSetNames(col));
+  renderReaderPhotos();
 };
 
-function renderPhotosInActiveSet() {
-  const alb = allAlbums.find(a => a.id === activeAlbumId);
-  const currentSet = allSets.find(s => s.id === activeSetId);
-  const fg = allUsersMap[alb.fgUid] || {};
-  const waNumber = normalizeWa(fg.wa || alb.fgWa);
-  const aiFilter = document.getElementById("searchAiInput").value.trim().toLowerCase();
+window.renderReaderPhotos = () => {
+  const col = collectionsData.find(c => c.id === activeReaderColId);
+  if (!col) return;
 
-  let photos = (currentSet && currentSet.photos) ? currentSet.photos : [];
-  if (aiFilter) {
-    photos = photos.filter(p => (p.aiTags || "").toLowerCase().includes(aiFilter));
+  const fg = usersDirectory[col.fgUid] || {};
+  const waNum = formatWa(fg.wa || col.fgWa);
+  const filterQ = (document.getElementById("readerFilterInput").value || "").trim().toLowerCase();
+
+  let photos = getPhotosForSet(activeReaderColId, activeReaderSetName);
+  if (filterQ) {
+    photos = photos.filter(p => (p.aiTags || "").toLowerCase().includes(filterQ) || (p.name || "").toLowerCase().includes(filterQ));
   }
 
-  const grid = document.getElementById("photosMasonryGrid");
+  const grid = document.getElementById("readerPhotosGrid");
   if (photos.length === 0) {
-    grid.innerHTML = `<div class="empty-state">Tidak ada foto di sesi ini yang cocok dengan filter AI.</div>`;
+    grid.innerHTML = `<div class="px-empty">Tidak ada foto pada sesi jam ini.</div>`;
     return;
   }
 
-  grid.innerHTML = photos.map((p, idx) => {
-    const msg = encodeURIComponent(`Halo ${fg.brand || alb.fgBrand}, saya mau tebus foto Full HD dari album "${alb.title}" (${currentSet.setName}) — File: ${p.name}`);
-    const waLink = `https://wa.me/${waNumber}?text=${msg}`;
+  grid.innerHTML = photos.map(p => {
+    const isLiked = favoritesList.some(f => f.name === p.name && f.set === activeReaderSetName);
+    const waText = encodeURIComponent(`Halo ${fg.brand || col.fgBrand}, saya mau tebus foto Full HD dari "${col.title}" (${activeReaderSetName}) — File: ${p.name}`);
+    const waUrl = `https://wa.me/${waNum}?text=${waText}`;
+
     return `
-      <div class="photo-tile">
-        <img src="${p.url}" alt="${p.name}" onclick="openLightbox('${p.url}', '${p.name}', '${currentSet.setName}', '${waLink}')">
-        <div class="photo-tile-foot">
-          <div class="photo-code">${p.name}</div>
-          <div class="photo-ai-tag">AI: ${p.aiTags}</div>
-          <a href="${waLink}" target="_blank" class="btn-tile-wa">Tebus HD (Rp ${Number(alb.price || 20000).toLocaleString("id-ID")})</a>
+      <div class="px-photo-card">
+        <img src="${p.url}" alt="${p.name}" onclick="openPxLightbox('${p.url}', '${p.name}', '${waUrl}')">
+        <div class="px-photo-overlay-actions">
+          <button type="button" class="px-icon-circle ${isLiked ? 'liked' : ''}" onclick="togglePhotoFavorite('${p.name.replace(/'/g, "\'")}')">
+            ${isLiked ? '♥' : '♡'}
+          </button>
+        </div>
+        <div class="px-photo-caption">
+          <span class="px-photo-name">${p.name}</span>
+          <a href="${waUrl}" target="_blank" class="px-photo-wa-link">Order HD</a>
         </div>
       </div>
     `;
   }).join("");
+};
+
+// FAVORITES SELECTION SYSTEM (PIXIESET STYLE)
+window.togglePhotoFavorite = (fileName) => {
+  const idx = favoritesList.findIndex(f => f.name === fileName && f.set === activeReaderSetName);
+  if (idx >= 0) {
+    favoritesList.splice(idx, 1);
+  } else {
+    favoritesList.push({ name: fileName, set: activeReaderSetName });
+  }
+  updateFavBadge();
+  renderReaderPhotos();
+};
+
+function updateFavBadge() {
+  document.getElementById("favCountBadge").innerText = favoritesList.length;
 }
 
+window.openFavoritesModal = () => {
+  const col = collectionsData.find(c => c.id === activeReaderColId);
+  const fg = usersDirectory[col.fgUid] || {};
+  const waNum = formatWa(fg.wa || col.fgWa);
+  const listEl = document.getElementById("favoritesListContainer");
+
+  if (favoritesList.length === 0) {
+    listEl.innerHTML = `<p class="px-muted" style="padding:16px 0;">Belum ada foto yang ditandai ikon hati (♡).</p>`;
+    document.getElementById("btnSendAllFavWa").href = `https://wa.me/${waNum}`;
+  } else {
+    const totalRp = favoritesList.length * Number(col.price || 20000);
+    listEl.innerHTML = favoritesList.map((f, i) => `
+      <div class="px-fav-row">
+        <span><strong>${i + 1}. ${f.name}</strong> (${f.set})</span>
+        <button type="button" style="border:none; background:transparent; color:#dc2626; cursor:pointer;" onclick="removeFavItem(${i})">Hapus</button>
+      </div>
+    `).join("") + `<p style="margin-top:12px; font-weight:700; font-size:13px;">Estimasi Total (${favoritesList.length} foto): Rp ${totalRp.toLocaleString("id-ID")}</p>`;
+
+    const lines = favoritesList.map((f, i) => `${i + 1}. ${f.name} [${f.set}]`).join("
+");
+    const msg = encodeURIComponent(`Halo ${fg.brand || col.fgBrand}, saya mau tebus ${favoritesList.length} foto Full HD dari "${col.title}":
+
+${lines}`);
+    document.getElementById("btnSendAllFavWa").href = `https://wa.me/${waNum}?text=${msg}`;
+  }
+
+  document.getElementById("favoritesModal").classList.remove("hidden");
+};
+
+window.removeFavItem = (index) => {
+  favoritesList.splice(index, 1);
+  updateFavBadge();
+  renderReaderPhotos();
+  openFavoritesModal();
+};
+
+window.closeFavoritesModal = () => {
+  document.getElementById("favoritesModal").classList.add("hidden");
+};
+
 // LIGHTBOX
-window.openLightbox = (imgUrl, fileName, setName, waLink) => {
-  document.getElementById("lightboxImg").src = imgUrl;
-  document.getElementById("lightboxMeta").innerText = `${fileName} • ${setName}`;
-  document.getElementById("lightboxWaBtn").href = waLink;
-  document.getElementById("lightboxModal").classList.remove("hidden");
+window.openPxLightbox = (url, caption, waUrl) => {
+  document.getElementById("pxLbImg").src = url;
+  document.getElementById("pxLbCaption").innerText = caption;
+  document.getElementById("pxLbOrderBtn").href = waUrl;
+  document.getElementById("pxLightbox").classList.remove("hidden");
 };
 
-window.closeLightbox = (e) => {
-  if (e.target.id === "lightboxModal") forceCloseLightbox();
-};
-
-window.forceCloseLightbox = () => {
-  document.getElementById("lightboxModal").classList.add("hidden");
+window.closePxLightbox = () => {
+  document.getElementById("pxLightbox").classList.add("hidden");
 };
 
 // PHOTOGRAPHERS DIRECTORY
-async function renderPhotographersDirectory() {
-  if (Object.keys(allUsersMap).length === 0) await loadCollectionsData();
-  const fgList = Object.values(allUsersMap).filter(u => u.role === "fg" && u.status === "approved");
-  const grid = document.getElementById("fgDirectoryGrid");
+async function renderPhotographersPage() {
+  if (Object.keys(usersDirectory).length === 0) await loadAllGalleryData();
+  const list = Object.values(usersDirectory).filter(u => u.role === "fg" && u.status === "approved");
+  const grid = document.getElementById("photographersListGrid");
 
-  if (fgList.length === 0) {
-    grid.innerHTML = `<div class="empty-state">Belum ada fotografer terverifikasi.</div>`;
+  if (list.length === 0) {
+    grid.innerHTML = `<div class="px-empty">Belum ada fotografer terverifikasi.</div>`;
     return;
   }
 
-  grid.innerHTML = fgList.map(fg => {
-    const waNum = normalizeWa(fg.wa);
-    const igClean = (fg.ig || "").replace("@", "").trim();
+  grid.innerHTML = list.map(fg => {
+    const wa = formatWa(fg.wa);
+    const ig = (fg.ig || "").replace("@", "").trim();
     return `
-      <div class="fg-card">
-        <div class="fg-card-top">
-          <img src="${fg.avatar || 'app-icon.png'}" alt="${fg.brand}" class="fg-card-avatar">
-          <div>
-            <h3 style="font-size:16px;">${fg.brand}</h3>
-            <span class="badge-pill">VERIFIED FG</span>
-          </div>
-        </div>
-        <p class="fg-bio-text">${fg.bio || "Fotografer otomotif & Sunmori Indonesia."}</p>
-        <div class="fg-links-row">
-          <button type="button" class="fg-chip-link" onclick="filterByPhotographer('${fg.brand}')">Lihat Album</button>
-          ${waNum ? `<a href="https://wa.me/${waNum}" target="_blank" class="fg-chip-link">WhatsApp</a>` : ""}
-          ${igClean ? `<a href="https://instagram.com/${igClean}" target="_blank" class="fg-chip-link">Instagram</a>` : ""}
-          ${fg.linkUrl ? `<a href="${fg.linkUrl}" target="_blank" class="fg-chip-link">${fg.linkLabel || "Tautan Bio"}</a>` : ""}
+      <div class="px-fg-box">
+        <img src="${fg.avatar || 'app-icon.png'}" alt="${fg.brand}">
+        <h3>${fg.brand}</h3>
+        <p class="px-fg-bio">${fg.bio || "Fotografer Otomotif Indonesia."}</p>
+        <div class="px-fg-actions">
+          <button type="button" class="px-tag-btn" onclick="filterGalleryByFg('${fg.brand}')">Collections</button>
+          ${wa ? `<a href="https://wa.me/${wa}" target="_blank" class="px-tag-btn">WhatsApp</a>` : ""}
+          ${ig ? `<a href="https://instagram.com/${ig}" target="_blank" class="px-tag-btn">Instagram</a>` : ""}
+          ${fg.linkUrl ? `<a href="${fg.linkUrl}" target="_blank" class="px-tag-btn">${fg.linkTitle || "Link"}</a>` : ""}
         </div>
       </div>
     `;
   }).join("");
 }
 
-window.filterByPhotographer = (brandName) => {
-  switchView("collections");
-  document.getElementById("searchMetaInput").value = brandName;
-  filterCollections();
+window.filterGalleryByFg = (brand) => {
+  navTo("galleries");
+  document.getElementById("globalSearchInput").value = brand;
+  renderPublicGalleries();
 };
 
-// EDIT PROFILE & BIO
-function fillProfileEditForm() {
-  if (!currentProfile) return;
-  document.getElementById("editAvatarPreview").src = currentProfile.avatar || "app-icon.png";
-  document.getElementById("editBrandName").value = currentProfile.brand || "";
-  document.getElementById("editWaNumber").value = currentProfile.wa || "";
-  document.getElementById("editIgUsername").value = currentProfile.ig || "";
-  document.getElementById("editBioText").value = currentProfile.bio || "";
-  document.getElementById("editLinkLabel").value = currentProfile.linkLabel || "";
-  document.getElementById("editLinkUrl").value = currentProfile.linkUrl || "";
+// PROFILE SETTINGS
+function loadProfileFormFields() {
+  if (!currentUser) return;
+  document.getElementById("profAvatarPreview").src = currentUser.avatar || "app-icon.png";
+  document.getElementById("profBrand").value = currentUser.brand || "";
+  document.getElementById("profWa").value = currentUser.wa || "";
+  document.getElementById("profIg").value = currentUser.ig || "";
+  document.getElementById("profBio").value = currentUser.bio || "";
+  document.getElementById("profLinkTitle").value = currentUser.linkTitle || "";
+  document.getElementById("profLinkUrl").value = currentUser.linkUrl || "";
 }
 
-window.previewNewAvatar = async (e) => {
+window.handleAvatarSelect = async (e) => {
   const file = e.target.files[0];
   if (!file) return;
-  const { dataUrl } = await compressImageFile(file, 300, 0.75);
-  pendingAvatarBase64 = dataUrl;
-  document.getElementById("editAvatarPreview").src = dataUrl;
+  const res = await processImageClean(file, 320, 0.78);
+  newAvatarDataUrl = res.url;
+  document.getElementById("profAvatarPreview").src = res.url;
 };
 
-window.saveFgProfile = async () => {
-  if (!currentProfile) return;
-  const updated = {
-    brand: document.getElementById("editBrandName").value.trim() || currentProfile.brand,
-    wa: normalizeWa(document.getElementById("editWaNumber").value),
-    ig: document.getElementById("editIgUsername").value.trim().replace("@", ""),
-    bio: document.getElementById("editBioText").value.trim(),
-    linkLabel: document.getElementById("editLinkLabel").value.trim(),
-    linkUrl: document.getElementById("editLinkUrl").value.trim()
+window.saveStudioProfile = async () => {
+  if (!currentUser) return;
+  const data = {
+    brand: document.getElementById("profBrand").value.trim() || currentUser.brand,
+    wa: formatWa(document.getElementById("profWa").value),
+    ig: document.getElementById("profIg").value.trim().replace("@", ""),
+    bio: document.getElementById("profBio").value.trim(),
+    linkTitle: document.getElementById("profLinkTitle").value.trim(),
+    linkUrl: document.getElementById("profLinkUrl").value.trim()
   };
-  if (pendingAvatarBase64) updated.avatar = pendingAvatarBase64;
+  if (newAvatarDataUrl) data.avatar = newAvatarDataUrl;
 
-  try {
-    await setDoc(doc(db, "users", currentProfile.uid), updated, { merge: true });
-    currentProfile = { ...currentProfile, ...updated };
-    document.getElementById("dashDisplayName").innerText = currentProfile.brand;
-    if (currentProfile.avatar) document.getElementById("dashAvatarImg").src = currentProfile.avatar;
-    alert("Profil fotografer berhasil diperbarui!");
-  } catch (e) {
-    alert("Gagal menyimpan profil: " + e.message);
-  }
+  await setDoc(doc(db, "users", currentUser.uid), data, { merge: true });
+  currentUser = { ...currentUser, ...data };
+  document.getElementById("studioUserName").innerText = currentUser.brand;
+  if (currentUser.avatar) document.getElementById("studioUserAvatar").src = currentUser.avatar;
+  alert("Profil berhasil disimpan!");
 };
 
-// SUPER ADMIN USER MANAGEMENT
-async function loadAdminUsersList() {
-  const container = document.getElementById("adminUsersContainer");
+// SUPER ADMIN PANEL
+async function renderAdminFgList() {
+  const box = document.getElementById("adminFgList");
   const snap = await getDocs(collection(db, "users"));
   let html = "";
 
@@ -695,35 +819,34 @@ async function loadAdminUsersList() {
     if (u.role !== "fg") return;
 
     html += `
-      <div class="manage-album-item">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <strong>${u.brand}</strong>
-          <span class="badge-pill">${(u.status || "pending").toUpperCase()}</span>
+      <div class="px-admin-row">
+        <div>
+          <strong>${u.brand}</strong> <span class="px-status-tag">${(u.status || "pending").toUpperCase()}</span>
+          <div class="px-muted" style="font-size:12px;">${u.email} &bull; WA: ${u.wa || "-"}</div>
         </div>
-        <div class="muted-text">${u.email} &bull; WA: ${u.wa || "-"}</div>
-        <div style="display:flex; gap:6px; margin-top:10px;">
-          <button type="button" class="btn-success" style="margin:0; padding:7px; font-size:12px;" onclick="adminUpdateFgStatus('${d.id}', 'approved')">Setujui Akun</button>
-          <button type="button" class="btn-ghost" style="margin:0; padding:7px; font-size:12px;" onclick="adminUpdateFgStatus('${d.id}', 'pending')">Tangguhkan</button>
-          <button type="button" class="btn-danger" style="margin:0; padding:7px; font-size:12px;" onclick="adminDeleteFg('${d.id}')">Hapus</button>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="px-btn-dark px-btn-sm" onclick="setFgApproval('${d.id}', 'approved')">Approve</button>
+          <button type="button" class="px-btn-outline" onclick="setFgApproval('${d.id}', 'pending')">Suspend</button>
+          <button type="button" class="px-btn-outline" style="color:#dc2626;" onclick="deleteFgAccount('${d.id}')">Delete</button>
         </div>
       </div>
     `;
   });
 
-  container.innerHTML = html || `<p class="muted-text">Belum ada fotografer lain yang mendaftar.</p>`;
+  box.innerHTML = html || `<p class="px-muted">Belum ada fotografer lain yang mendaftar.</p>`;
 }
 
-window.adminUpdateFgStatus = async (uid, status) => {
+window.setFgApproval = async (uid, status) => {
   await setDoc(doc(db, "users", uid), { status: status }, { merge: true });
-  alert("Status akun fotografer diubah menjadi: " + status.toUpperCase());
-  loadAdminUsersList();
+  alert("Status akun diperbarui menjadi: " + status.toUpperCase());
+  renderAdminFgList();
 };
 
-window.adminDeleteFg = async (uid) => {
+window.deleteFgAccount = async (uid) => {
   if (!confirm("Hapus permanen akun fotografer ini?")) return;
   await deleteDoc(doc(db, "users", uid));
-  loadAdminUsersList();
+  renderAdminFgList();
 };
 
-// INITIAL LOAD
-loadCollectionsData();
+// STARTUP
+loadAllGalleryData();

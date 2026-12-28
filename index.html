@@ -1,313 +1,324 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="editorial">
+<html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MORNING SHOOT — Sunmori Photography Gallery</title>
+  <title>MORNING SHOOT — Client Gallery & Photography Platform</title>
   <link rel="icon" type="image/png" href="app-icon.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <!-- TOP NAVIGATION BAR -->
-  <header class="navbar">
-    <div class="nav-inner">
-      <div class="brand-wrap" onclick="switchView('collections')">
-        <img src="app-icon.png" alt="Morning Shoot" class="brand-icon" onerror="this.style.display='none'">
-        <div>
-          <span class="brand-title">MORNING SHOOT</span>
-          <span class="brand-sub">CURATED RIDE ARCHIVE</span>
+  <!-- TOP EDITORIAL HEADER (PIXIESET STYLE) -->
+  <header id="mainNavbar" class="px-header">
+    <div class="px-header-inner">
+      <div class="px-brand" onclick="navTo('galleries')">
+        <img src="app-icon.png" alt="Logo" class="px-logo-icon" onerror="this.style.display='none'">
+        <div class="px-brand-text">
+          <span class="px-title">MORNING SHOOT</span>
+          <span class="px-subtitle">PHOTOGRAPHY PLATFORM</span>
         </div>
       </div>
 
-      <div class="theme-switcher" title="Ganti Tema">
-        <button type="button" class="theme-btn active" data-t="editorial" onclick="setTheme('editorial')">Dark</button>
-        <button type="button" class="theme-btn" data-t="racing" onclick="setTheme('racing')">Sport</button>
-        <button type="button" class="theme-btn" data-t="gallery" onclick="setTheme('gallery')">Light</button>
+      <nav class="px-nav">
+        <button type="button" id="menu-galleries" class="px-nav-btn active" onclick="navTo('galleries')">Galleries</button>
+        <button type="button" id="menu-photographers" class="px-nav-btn" onclick="navTo('photographers')">Photographers</button>
+        <button type="button" id="menu-about" class="px-nav-btn" onclick="navTo('about')">About</button>
+        <button type="button" id="menu-studio" class="px-nav-btn px-studio-pill" onclick="navTo('studio')">Studio / Login</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- VIEW 1: PUBLIC CLIENT GALLERIES (HOMEPAGE) -->
+  <section id="view-galleries" class="px-view">
+    <div class="px-container">
+      <div class="px-page-intro">
+        <img src="banner-logo.png" alt="Morning Shoot" class="px-hero-banner-img" onerror="this.style.display='none'">
+        <h1>CLIENT GALLERIES</h1>
+        <p>Temukan momen berkendara Anda. Pilih koleksi album di bawah atau cari berdasarkan nama motor, warna, maupun fotografer.</p>
+        
+        <div class="px-search-bar">
+          <input type="text" id="globalSearchInput" placeholder="Cari event, lokasi, fotografer, atau ciri motor (misal: ZX25R, Merah, Cijapati)..." oninput="renderPublicGalleries()">
+        </div>
+      </div>
+
+      <div id="publicCollectionsGrid" class="px-collections-grid">
+        <div class="px-empty">Memuat galeri koleksi...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 1B: PIXIESET FULL-SCREEN CLIENT GALLERY READER -->
+  <section id="view-client-reader" class="px-view hidden">
+    <div id="readerHeroCover" class="px-cover-hero">
+      <div class="px-cover-overlay">
+        <button type="button" class="px-cover-back" onclick="closeClientReader()">← ALL GALLERIES</button>
+        <div class="px-cover-center">
+          <span id="readerFgLabel" class="px-cover-fg">PHOTOGRAPHER</span>
+          <h1 id="readerAlbumTitle" class="px-cover-title">EVENT TITLE</h1>
+          <p id="readerAlbumDate" class="px-cover-date">DATE &bull; PRICE</p>
+          <button type="button" class="px-open-gallery-btn" onclick="scrollToGalleryGrid()">OPEN GALLERY</button>
+        </div>
       </div>
     </div>
 
-    <nav class="main-tabs">
-      <button type="button" id="nav-collections" class="tab-link active" onclick="switchView('collections')">Koleksi Foto</button>
-      <button type="button" id="nav-photographers" class="tab-link" onclick="switchView('photographers')">Fotografer</button>
-      <button type="button" id="nav-about" class="tab-link" onclick="switchView('about')">Tentang</button>
-      <button type="button" id="nav-studio" class="tab-link" onclick="switchView('studio')">Studio FG / Masuk</button>
-    </nav>
-  </header>
-
-  <main class="container">
-
-    <!-- VIEW 1: KOLEKSI GALERI ALA PIXIESET -->
-    <section id="view-collections" class="view-section">
-      <div class="hero-banner">
-        <img src="banner-logo.png" alt="Morning Shoot Banner" class="hero-logo" onerror="this.style.display='none'">
-        <p class="hero-caption">Platform Galeri & Arsip Fotografi Otomotif Indonesia</p>
-      </div>
-
-      <!-- AI SMART SEARCH BAR -->
-      <div class="search-panel">
-        <div class="search-grid">
-          <div class="search-field">
-            <label>Pencarian AI (Motor / Warna / Plat)</label>
-            <input type="text" id="searchAiInput" placeholder="Contoh: ZX25R, Merah, D 1234..." oninput="filterCollections()">
-          </div>
-          <div class="search-field">
-            <label>Tanggal / Lokasi / Fotografer</label>
-            <input type="text" id="searchMetaInput" placeholder="Contoh: Cijapati, 28 Des, Cakra..." oninput="filterCollections()">
-          </div>
+    <div id="galleryGridAnchor" class="px-sticky-bar">
+      <div class="px-sticky-inner">
+        <div class="px-sets-scroll" id="readerSetsBar"></div>
+        <div class="px-reader-actions">
+          <input type="text" id="readerFilterInput" class="px-mini-search" placeholder="Filter motor / warna..." oninput="renderReaderPhotos()">
+          <button type="button" id="btnFavoritesTray" class="px-fav-btn" onclick="openFavoritesModal()">
+            ♡ Pilihan (<span id="favCountBadge">0</span>)
+          </button>
         </div>
       </div>
+    </div>
 
-      <!-- DAFTAR ALBUM UTAMA -->
-      <div id="albumsGrid" class="albums-grid">
-        <div class="empty-state">Memuat koleksi fotografi...</div>
+    <div class="px-container">
+      <div id="readerPhotosGrid" class="px-photo-grid"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: PHOTOGRAPHERS DIRECTORY -->
+  <section id="view-photographers" class="px-view hidden">
+    <div class="px-container">
+      <div class="px-page-intro">
+        <h1>PHOTOGRAPHERS</h1>
+        <p>Direktori resmi fotografer terverifikasi di platform Morning Shoot.</p>
       </div>
+      <div id="photographersListGrid" class="px-fg-directory"></div>
+    </div>
+  </section>
 
-      <!-- HALAMAN DETAIL ALBUM (SUB-FOLDER JAM ALA PIXIESET) -->
-      <div id="albumDetailView" class="hidden">
-        <button type="button" class="btn-back" onclick="closeAlbumDetail()">← Kembali ke Semua Koleksi</button>
-        
-        <div id="albumDetailHeader" class="album-hero-header"></div>
-
-        <!-- TAB SUB-FOLDER JAM -->
-        <div class="sets-bar-wrap">
-          <span class="sets-label">Pilih Sesi Jam:</span>
-          <div id="setsTabsContainer" class="sets-tabs"></div>
-        </div>
-
-        <!-- KISI FOTO DALAM SET TERPILIH -->
-        <div id="photosMasonryGrid" class="photos-grid"></div>
-      </div>
-    </section>
-
-    <!-- VIEW 2: DIREKTORI FOTOGRAFER -->
-    <section id="view-photographers" class="view-section hidden">
-      <div class="section-head">
-        <h2>Fotografer Terverifikasi</h2>
-        <p>Telusuri portofolio dan album liputan resmi dari masing-masing fotografer.</p>
-      </div>
-      <div id="fgDirectoryGrid" class="fg-grid">
-        <div class="empty-state">Memuat daftar fotografer...</div>
-      </div>
-    </section>
-
-    <!-- VIEW 3: TENTANG WEBSITE -->
-    <section id="view-about" class="view-section hidden">
-      <div class="about-card">
-        <img src="app-icon.png" alt="Morning Shoot Logo" class="about-logo" onerror="this.style.display='none'">
-        <span class="about-tag">TENTANG PLATFORM</span>
-        <h2>MORNING SHOOT</h2>
-        <p class="about-lead">
-          Website ini dikembangkan oleh <strong>Cakra Hikari</strong>, dibuat khusus untuk membantu dan memberikan kenyamanan bagi para photographer Indonesia dalam mengelola, memamerkan, serta menyalurkan karya fotografi mereka secara profesional.
+  <!-- VIEW 3: ABOUT PLATFORM (CAKRA HIKARI) -->
+  <section id="view-about" class="px-view hidden">
+    <div class="px-container">
+      <div class="px-about-box">
+        <img src="app-icon.png" alt="Morning Shoot" class="px-about-icon" onerror="this.style.display='none'">
+        <span class="px-kicker">ABOUT MORNING SHOOT</span>
+        <h2>Dibuat untuk Fotografer Indonesia</h2>
+        <p class="px-about-desc">
+          Website ini dikembangkan oleh <strong>Cakra Hikari</strong>, dibuat untuk membantu dan memberikan kenyamanan bagi para photographer Indonesia dalam mengelola galeri sesi pemotretan, mengelompokkan foto berdasarkan jam liputan, serta memudahkan riders menemukan dan memesan foto berkualitas tinggi.
         </p>
-        <div class="about-features">
-          <div class="feat-item">
-            <h4>Galeri Terstruktur per Sesi Jam</h4>
-            <p>Memudahkan fotografer mengelompokkan ribuan foto berdasarkan jam liputan agar rider tidak lelah menggulir layar.</p>
+        <div class="px-about-divider"></div>
+        <div class="px-about-cols">
+          <div>
+            <h4>Client Gallery Rapi</h4>
+            <p>Struktur Collection & Sets per jam memudahkan riders menemukan foto tanpa harus menggulir ribuan file sekaligus.</p>
           </div>
-          <div class="feat-item">
-            <h4>Pencarian Cerdas Berbasis AI</h4>
-            <p>Membantu rider menemukan foto kendaraan mereka berdasarkan jenis motor, warna dominan, hingga plat nomor dengan cepat.</p>
-          </div>
-          <div class="feat-item">
-            <h4>Ekosistem Terkurasi & Aman</h4>
-            <p>Setiap akun fotografer diverifikasi oleh administrator untuk menjaga kualitas karya dan kenyamanan transaksi langsung.</p>
+          <div>
+            <h4>Kontrol Penuh Fotografer</h4>
+            <p>Unggah foto langsung dengan watermark Anda sendiri, atur sampul utama, kelola bio, serta terima pesanan langsung via WhatsApp.</p>
           </div>
         </div>
-        <div class="about-credit">
-          Dikembangkan oleh <strong>Cakra Hikari</strong> &bull; Indonesia
-        </div>
+        <p class="px-credit-line">Developed by <strong>Cakra Hikari</strong> &bull; Indonesia</p>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- VIEW 4: STUDIO FG, RIDERS LOGIN & PANEL ADMIN -->
-    <section id="view-studio" class="view-section hidden">
+  <!-- VIEW 4: PIXIESET STUDIO DASHBOARD & LOGIN -->
+  <section id="view-studio" class="px-view hidden">
+    <div class="px-container">
       
-      <!-- FORM LOGIN / REGISTER (Riders & FG) -->
-      <div id="authContainer" class="studio-card">
-        <div class="role-selector">
-          <button type="button" id="roleRiderBtn" class="role-btn active" onclick="selectRole('rider')">Login / Daftar Riders</button>
-          <button type="button" id="roleFgBtn" class="role-btn" onclick="selectRole('fg')">Login / Daftar FG</button>
+      <div id="studioAuthCard" class="px-auth-box">
+        <div class="px-role-tabs">
+          <button type="button" id="tabRoleRider" class="px-role-tab active" onclick="setAuthRole('rider')">Riders</button>
+          <button type="button" id="tabRoleFg" class="px-role-tab" onclick="setAuthRole('fg')">Photographer (FG)</button>
         </div>
 
-        <h3 id="authHeading">Masuk sebagai Riders</h3>
-        <p id="authSubtext" class="muted-text">Masuk untuk menyimpan riwayat pencarian dan memesan foto HD langsung ke fotografer.</p>
+        <h2 id="authFormTitle">Masuk sebagai Riders</h2>
+        <p id="authFormDesc" class="px-muted">Masuk untuk menyimpan daftar foto favorit dan menghubungi fotografer.</p>
 
-        <div id="registerExtraFields" class="hidden">
-          <label id="nameFieldLabel">Nama Lengkap / Panggilan</label>
-          <input type="text" id="regName" placeholder="Contoh: Raka Pratama">
+        <div id="authRegFields" class="hidden">
+          <label id="authNameLabel">Nama Lengkap</label>
+          <input type="text" id="inputRegName" placeholder="Nama Anda">
 
-          <div id="fgOnlyRegisterFields" class="hidden">
-            <label>Nomor WhatsApp Aktif (Awali 62)</label>
-            <input type="number" id="regWa" placeholder="Contoh: 6281234567890">
+          <div id="authFgFields" class="hidden">
+            <label>Nomor WhatsApp (Awali 62)</label>
+            <input type="number" id="inputRegWa" placeholder="6281234567890">
           </div>
         </div>
 
-        <label>Alamat Email</label>
-        <input type="email" id="authEmail" placeholder="nama@gmail.com">
+        <label>Email</label>
+        <input type="email" id="inputAuthEmail" placeholder="email@gmail.com">
 
-        <label>Password (Minimal 6 karakter)</label>
-        <input type="password" id="authPassword" placeholder="••••••••">
+        <label>Password</label>
+        <input type="password" id="inputAuthPass" placeholder="Minimal 6 karakter">
 
-        <button type="button" id="btnAuthAction" class="btn-primary" onclick="submitAuth()">Masuk Sekarang</button>
-        <button type="button" id="btnSwitchAuthMode" class="btn-ghost" onclick="toggleRegisterMode()">Belum punya akun? Daftar Baru</button>
+        <button type="button" id="btnDoAuth" class="px-btn-dark" onclick="processAuth()">Sign In</button>
+        <button type="button" id="btnToggleReg" class="px-btn-link" onclick="toggleRegMode()">Belum punya akun? Daftar sekarang</button>
       </div>
 
-      <!-- DASHBOARD SETELAH LOGIN -->
-      <div id="loggedInDashboard" class="hidden">
-        
-        <!-- BAR PROFIL SINGKAT -->
-        <div class="studio-card profile-header-bar">
-          <div class="profile-meta">
-            <img id="dashAvatarImg" src="app-icon.png" alt="Avatar" class="dash-avatar">
+      <div id="studioWorkspace" class="hidden">
+        <div class="px-studio-bar">
+          <div class="px-studio-user">
+            <img id="studioUserAvatar" src="app-icon.png" alt="Avatar">
             <div>
-              <h3 id="dashDisplayName">Nama Pengguna</h3>
-              <span id="dashRoleBadge" class="badge-pill">RIDERS</span>
+              <strong id="studioUserName">Studio Name</strong>
+              <span id="studioUserBadge" class="px-status-tag">ACTIVE</span>
             </div>
           </div>
-          <button type="button" class="btn-outline-sm" onclick="handleLogout()">Keluar</button>
+          <button type="button" class="px-btn-outline" onclick="doLogout()">Sign Out</button>
         </div>
 
-        <!-- PESAN KHUSUS RIDERS -->
-        <div id="riderWelcomeCard" class="studio-card hidden">
-          <h3>Akun Riders Aktif</h3>
-          <p class="muted-text">Silakan buka tab <strong>Koleksi Foto</strong> atau <strong>Fotografer</strong> untuk mencari foto preview dan menghubungi fotografer via WhatsApp untuk pemesanan file HD.</p>
-          <button type="button" class="btn-primary" onclick="switchView('collections')">Jelajahi Galeri Foto</button>
+        <div id="riderDashboardPane" class="px-card hidden">
+          <h3>Selamat Datang di Morning Shoot</h3>
+          <p class="px-muted">Anda masuk dengan akun Riders. Anda dapat menandai foto favorit dengan ikon hati (♡) di galeri dan mengirim daftar pesanan langsung ke WhatsApp fotografer.</p>
+          <button type="button" class="px-btn-dark" style="margin-top:14px;" onclick="navTo('galleries')">Buka Client Galleries</button>
         </div>
 
-        <!-- PESAN MENUNGGU PERSETUJUAN ADMIN (FG PENDING) -->
-        <div id="fgPendingCard" class="studio-card warning-box hidden">
-          <h3>Menunggu Persetujuan Administrator</h3>
-          <p>Akun fotografer Anda sedang ditinjau oleh <strong>Cakra Hikari</strong>. Setelah disetujui, Studio Upload Album & Sub-Folder Jam akan otomatis aktif di halaman ini.</p>
+        <div id="pendingFgPane" class="px-card px-notice hidden">
+          <h3>Akun Menunggu Verifikasi</h3>
+          <p>Pendaftaran fotografer Anda sedang ditinjau oleh Administrator (<strong>Cakra Hikari</strong>). Fitur pembuatan Collection & Upload akan otomatis terbuka setelah disetujui.</p>
         </div>
 
-        <!-- STUDIO UPLOAD ALA PIXIESET (KHUSUS FG APPROVED & ADMIN) -->
-        <div id="fgStudioArea" class="hidden">
-          
-          <!-- MENU TAB STUDIO -->
-          <div class="studio-subtabs">
-            <button type="button" id="stTabUpload" class="st-tab active" onclick="switchStudioTab('upload')">+ Kelola Album & Upload</button>
-            <button type="button" id="stTabProfile" class="st-tab" onclick="switchStudioTab('profile')">Edit Profil & Bio</button>
-            <button type="button" id="stTabAdmin" class="st-tab hidden" onclick="switchStudioTab('admin')">Panel Admin</button>
+        <div id="fgWorkspacePane" class="hidden">
+          <div class="px-studio-nav">
+            <button type="button" id="stMenuCollections" class="px-st-btn active" onclick="switchStudioView('collections')">Collections</button>
+            <button type="button" id="stMenuProfile" class="px-st-btn" onclick="switchStudioView('profile')">Profile & Bio</button>
+            <button type="button" id="stMenuAdmin" class="px-st-btn hidden" onclick="switchStudioView('admin')">Admin Panel</button>
           </div>
 
-          <!-- SUB-TAB A: BUAT ALBUM & TAMBAH SUB-FOLDER JAM -->
-          <div id="studioUploadPane">
-            <div class="studio-card">
-              <h3>1. Buat Album Liputan Baru</h3>
-              <label>Judul Event / Lokasi Sunmori</label>
-              <input type="text" id="newAlbumTitle" placeholder="Contoh: Sunmori Cijapati - 28 Des 2026">
-
-              <div class="row-2">
-                <div>
-                  <label>Tanggal Liputan</label>
-                  <input type="date" id="newAlbumDate">
-                </div>
-                <div>
-                  <label>Harga Tebus HD (Min. Rp 20.000)</label>
-                  <input type="number" id="newAlbumPrice" min="20000" value="20000" placeholder="20000">
-                </div>
-              </div>
-
-              <label>Keterangan Paket (Opsional)</label>
-              <input type="text" id="newAlbumNote" placeholder="Contoh: Rp 20.000 / foto HD (Beli 3 gratis 1)">
-
-              <button type="button" class="btn-primary" onclick="createNewAlbum()">Buat Album Utama</button>
+          <div id="stViewCollections">
+            <div class="px-section-toolbar">
+              <h3>My Collections</h3>
+              <button type="button" class="px-btn-dark px-btn-sm" onclick="openNewCollectionModal()">+ New Collection</button>
             </div>
-
-            <div class="studio-card">
-              <h3>2. Upload Foto ke Sub-Folder Jam (Pixieset Mode)</h3>
-              <p class="muted-text">Pilih album di bawah, buat nama sesi jam (misal: <code>07.00 - 08.00 WIB</code>), lalu pilih foto dari galeri HP (tanpa watermark tambahan dari web).</p>
-
-              <label>Pilih Album Tujuan</label>
-              <select id="selectTargetAlbum" onchange="renderExistingSetsForManage()">
-                <option value="">-- Pilih Album Anda --</option>
-              </select>
-
-              <label>Nama Sub-Folder / Sesi Jam</label>
-              <input type="text" id="setTimeName" placeholder="Contoh: Sesi 07.00 - 08.00 WIB">
-
-              <label>Pilih Foto Preview dari Galeri HP (Bisa Banyak Sekaligus)</label>
-              <input type="file" id="setPhotosInput" accept="image/*" multiple>
-
-              <div id="uploadProgressBox" class="progress-info hidden">Menyiapkan foto...</div>
-              <button type="button" id="btnUploadSet" class="btn-success" onclick="uploadPhotosToSet()">Upload ke Sub-Folder Ini</button>
-
-              <!-- DAFTAR ALBUM & SUB-FOLDER MILIK FG -->
-              <div class="my-albums-list">
-                <h4>Album & Sesi Jam Milik Anda</h4>
-                <div id="fgOwnAlbumsContainer"></div>
-              </div>
-            </div>
+            <div id="myCollectionsGrid" class="px-collections-grid"></div>
           </div>
 
-          <!-- SUB-TAB B: PENGATURAN EDIT PROFIL & TAUTAN BIO -->
-          <div id="studioProfilePane" class="studio-card hidden">
-            <h3>Pengaturan Profil Fotografer</h3>
+          <div id="stViewCollectionEditor" class="hidden">
+            <button type="button" class="px-btn-outline" style="margin-bottom:14px;" onclick="switchStudioView('collections')">← Back to Collections</button>
             
-            <div class="avatar-edit-row">
-              <img id="editAvatarPreview" src="app-icon.png" alt="Preview" class="edit-avatar-img">
+            <div class="px-editor-layout">
+              <div class="px-editor-sidebar">
+                <div class="px-sidebar-head">
+                  <span>PHOTO SETS (JAM)</span>
+                  <button type="button" class="px-add-set-btn" onclick="promptAddNewSet()">+ Add Set</button>
+                </div>
+                <div id="editorSetsList" class="px-sets-list"></div>
+                <hr class="px-hr">
+                <button type="button" class="px-btn-danger-outline" onclick="deleteCurrentCollection()">Delete Collection</button>
+              </div>
+
+              <div class="px-editor-main">
+                <div class="px-editor-topbar">
+                  <div>
+                    <h3 id="editorCollectionTitle">Collection Title</h3>
+                    <span id="editorActiveSetLabel" class="px-muted">Pilih atau buat Set jam terlebih dahulu</span>
+                  </div>
+                  <label id="btnAddPhotosLabel" class="px-btn-dark px-btn-sm" style="margin:0; cursor:pointer;">
+                    + Add Photos
+                    <input type="file" id="editorFilesInput" accept="image/*" multiple class="hidden" onchange="handleBatchPhotoUpload(event)">
+                  </label>
+                </div>
+
+                <div id="editorUploadStatus" class="px-upload-banner hidden">Mengunggah foto...</div>
+                <div id="editorPhotosGrid" class="px-editor-photos"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="stViewProfile" class="px-card hidden">
+            <h3>Photographer Profile & Bio</h3>
+            <div class="px-avatar-row">
+              <img id="profAvatarPreview" src="app-icon.png" alt="Avatar">
               <div>
-                <label>Ganti Foto Profil</label>
-                <input type="file" id="editAvatarFile" accept="image/*" onchange="previewNewAvatar(event)">
+                <label class="px-btn-outline" style="cursor:pointer; display:inline-block;">
+                  Ubah Foto Profil
+                  <input type="file" accept="image/*" class="hidden" onchange="handleAvatarSelect(event)">
+                </label>
               </div>
             </div>
 
-            <label>Nama Brand / Studio Fotografi</label>
-            <input type="text" id="editBrandName" placeholder="Nama Studio Anda">
+            <label>Nama Studio / Fotografer</label>
+            <input type="text" id="profBrand">
 
             <label>Nomor WhatsApp (Awali 62)</label>
-            <input type="number" id="editWaNumber" placeholder="6281234567890">
+            <input type="number" id="profWa">
 
             <label>Username Instagram (Tanpa @)</label>
-            <input type="text" id="editIgUsername" placeholder="morningshoot.id">
+            <input type="text" id="profIg" placeholder="morningshoot.id">
 
-            <label>Bio Singkat Fotografer</label>
-            <textarea id="editBioText" rows="3" placeholder="Ceritakan gaya fotografi dan spot langganan Anda..."></textarea>
+            <label>Bio Halaman Profil</label>
+            <textarea id="profBio" rows="3" placeholder="Tuliskan deskripsi singkat atau informasi layanan Anda..."></textarea>
 
-            <div class="row-2">
+            <div class="px-grid-2">
               <div>
                 <label>Judul Tautan Bio</label>
-                <input type="text" id="editLinkLabel" placeholder="Contoh: TikTok / Pricelist">
+                <input type="text" id="profLinkTitle" placeholder="Contoh: TikTok / Pricelist">
               </div>
               <div>
                 <label>URL Tautan Bio</label>
-                <input type="url" id="editLinkUrl" placeholder="https://...">
+                <input type="url" id="profLinkUrl" placeholder="https://...">
               </div>
             </div>
 
-            <button type="button" class="btn-primary" onclick="saveFgProfile()">Simpan Perubahan Profil</button>
+            <button type="button" class="px-btn-dark" style="margin-top:16px;" onclick="saveStudioProfile()">Save Profile</button>
           </div>
 
-          <!-- SUB-TAB C: PANEL SUPER ADMIN (CAKRA HIKARI) -->
-          <div id="studioAdminPane" class="studio-card hidden">
-            <h3>Panel Administrator — Cakra Hikari</h3>
-            <p class="muted-text">Kelola persetujuan pendaftaran akun fotografer baru dan status keaktifan anggota.</p>
-            <div id="adminUsersContainer">Memuat daftar akun...</div>
+          <div id="stViewAdmin" class="px-card hidden">
+            <h3>Administrator — Kelola Akun Fotografer</h3>
+            <p class="px-muted">Setujui atau kelola pendaftaran fotografer di platform Morning Shoot.</p>
+            <div id="adminFgList" style="margin-top:14px;"></div>
           </div>
+        </div>
 
+      </div>
+    </div>
+  </section>
+
+  <div id="newCollectionModal" class="px-modal hidden">
+    <div class="px-modal-box">
+      <h3>Create New Collection</h3>
+      <label>Judul Koleksi / Event Sunmori</label>
+      <input type="text" id="colTitleInput" placeholder="Contoh: Sunmori Cijapati - 28 Des 2026">
+
+      <div class="px-grid-2">
+        <div>
+          <label>Tanggal Event</label>
+          <input type="date" id="colDateInput">
+        </div>
+        <div>
+          <label>Harga per Foto HD (Min. Rp 20.000)</label>
+          <input type="number" id="colPriceInput" min="20000" value="20000">
         </div>
       </div>
 
-    </section>
+      <label>Nama Set / Sub-Folder Jam Pertama</label>
+      <input type="text" id="colFirstSetInput" placeholder="Contoh: Sesi 07.00 - 08.00 WIB" value="Sesi 07.00 - 08.00 WIB">
 
-  </main>
-
-  <!-- LIGHTBOX PREVIEW FOTO LAYAR PENUH -->
-  <div id="lightboxModal" class="lightbox hidden" onclick="closeLightbox(event)">
-    <div class="lightbox-content">
-      <button type="button" class="lightbox-close" onclick="forceCloseLightbox()">✕</button>
-      <img id="lightboxImg" src="" alt="Preview Foto">
-      <div class="lightbox-info">
-        <div id="lightboxMeta"></div>
-        <a id="lightboxWaBtn" href="#" target="_blank" class="btn-success">Tebus Foto Full HD via WhatsApp</a>
+      <div class="px-modal-actions">
+        <button type="button" class="px-btn-outline" onclick="closeNewCollectionModal()">Cancel</button>
+        <button type="button" class="px-btn-dark" onclick="createCollectionSubmit()">Create</button>
       </div>
     </div>
   </div>
 
-  <footer class="site-footer">
-    <p><strong>MORNING SHOOT</strong> &bull; Dikembangkan oleh <strong>Cakra Hikari</strong></p>
-    <p class="footer-sub">Dibuat untuk membantu & memberikan kenyamanan bagi para photographer Indonesia.</p>
+  <div id="favoritesModal" class="px-modal hidden">
+    <div class="px-modal-box">
+      <h3>Daftar Foto Pilihan Anda</h3>
+      <p class="px-muted">Kirim daftar foto pilihan ini langsung ke WhatsApp fotografer untuk proses tebus file Full HD.</p>
+      <div id="favoritesListContainer" class="px-fav-list"></div>
+      <div class="px-modal-actions">
+        <button type="button" class="px-btn-outline" onclick="closeFavoritesModal()">Tutup</button>
+        <a id="btnSendAllFavWa" href="#" target="_blank" class="px-btn-dark" style="text-align:center; text-decoration:none;">Kirim Semua ke WA</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="pxLightbox" class="px-lightbox hidden" onclick="if(event.target.id==='pxLightbox') closePxLightbox()">
+    <button type="button" class="px-lb-close" onclick="closePxLightbox()">✕</button>
+    <img id="pxLbImg" src="" alt="Preview">
+    <div class="px-lb-bar">
+      <span id="pxLbCaption"></span>
+      <a id="pxLbOrderBtn" href="#" target="_blank" class="px-btn-dark px-btn-sm">Tebus Foto HD (WA)</a>
+    </div>
+  </div>
+
+  <footer class="px-footer">
+    <p><strong>MORNING SHOOT</strong> &mdash; Developed by <strong>Cakra Hikari</strong></p>
+    <p>Dibuat untuk membantu & memberikan kenyamanan bagi para photographer Indonesia.</p>
   </footer>
 
   <script type="module" src="app.js"></script>
