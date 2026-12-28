@@ -1,69 +1,106 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="dark">
+<html lang="id" data-theme="racing">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Morning Ride - Katalog Foto Sunmori</title>
+  <title>Morning Ride - Ride &bull; Photography &bull; Community</title>
+  <link rel="icon" type="image/png" href="app-icon.png">
+  <link rel="apple-touch-icon" href="app-icon.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <div class="container">
-  <!-- TOPBAR & THEME SWITCHER -->
+  <!-- TOPBAR -->
   <div class="topbar">
-    <div class="brand-mini">MORNING RIDE</div>
-    <div class="theme-switcher">
-      <button type="button" class="theme-btn active" data-set-theme="dark" onclick="setTheme('dark')">Dark</button>
-      <button type="button" class="theme-btn" data-set-theme="racing" onclick="setTheme('racing')">Racing</button>
+    <div class="brand-logo-wrap">
+      <img src="app-icon.png" alt="Logo Morning Ride" class="app-logo-img">
+      <span class="brand-badge">MORNING RIDE</span>
+    </div>
+    <div class="theme-switcher" aria-label="Pilih Tema">
+      <button type="button" class="theme-btn active" data-set-theme="racing" onclick="setTheme('racing')">Racing</button>
+      <button type="button" class="theme-btn" data-set-theme="dark" onclick="setTheme('dark')">Dark</button>
       <button type="button" class="theme-btn" data-set-theme="light" onclick="setTheme('light')">Light</button>
     </div>
   </div>
 
-  <!-- HERO HEADER -->
-  <header class="header">
-    <span class="badge">Sunmori Photo Platform</span>
-    <h1>MORNING RIDE</h1>
-    <p class="subtitle">Katalog Foto HD &bull; Komunitas Fotografer Sunmori</p>
+  <!-- HERO BANNER WITH YOUR CUSTOM LOGO -->
+  <header class="hero-banner">
+    <div class="hero-overlay">
+      <img src="banner-logo.png" alt="Morning Ride - Ride Photography Community" class="hero-banner-logo">
+      <p class="hero-desc">Cari foto aksi Sunmori lebih cepat &amp; akurat dengan AI Finder (Jenis Motor, Plat Nomor, Warna) dan hubungi langsung fotografernya.</p>
+    </div>
   </header>
 
-  <!-- NAVIGASI TAB -->
+  <!-- MAIN NAVIGATION -->
   <nav class="nav-tabs">
-    <button type="button" id="tabCatalogBtn" class="tab-btn active" onclick="switchTab('catalog')">Katalog Foto</button>
-    <button type="button" id="tabFgBtn" class="tab-btn" onclick="switchTab('fg')">Area FG / Admin</button>
+    <button type="button" id="tabCatalogBtn" class="tab-btn active" onclick="switchTab('catalog')">Katalog &amp; AI</button>
+    <button type="button" id="tabDirBtn" class="tab-btn" onclick="switchTab('directory')">Akun FG</button>
+    <button type="button" id="tabFgBtn" class="tab-btn" onclick="switchTab('fg')">Dashboard FG</button>
   </nav>
 
-  <!-- HALAMAN 1: KATALOG FOTO PUBLIK -->
-  <main id="catalogSection">
-    <div class="card">
-      <div class="card-header">
-        <h2>Sesi Sunmori &amp; Fotografer</h2>
-        <input type="text" id="searchInput" class="search-box" placeholder="Cari lokasi, tanggal, atau nama FG..." oninput="filterPosts()">
+  <!-- TAB 1: KATALOG & PENCARIAN AI -->
+  <section id="catalogSection">
+    <div class="ai-search-card">
+      <div class="ai-header">
+        <span class="ai-spark">AI SMART FINDER</span>
+        <button type="button" class="btn-reset-ai" onclick="resetAiFilter()">Reset Filter</button>
       </div>
-      <div id="postsList">
-        <p class="muted-text">Memuat katalog foto...</p>
+      <p class="ai-sub">Filter akurat berdasarkan jenis motor, warna dominan, atau plat nomor yang terdeteksi di sesi liputan.</p>
+      
+      <div class="ai-grid">
+        <input type="text" id="aiMotorInput" placeholder="Jenis Motor (misal: ZX25R, Vario, NMAX)" oninput="filterPosts()">
+        <input type="text" id="aiColorInput" placeholder="Warna (misal: Hitam, Merah, Biru)" oninput="filterPosts()">
+        <input type="text" id="aiPlateInput" placeholder="Plat Nomor (misal: D 1234 ABC / D)" oninput="filterPosts()">
+        <input type="text" id="searchInput" placeholder="Lokasi / Nama FG (misal: Lembang)" oninput="filterPosts()">
       </div>
+      <div id="aiResultCount" class="ai-count">Menampilkan semua katalog foto</div>
     </div>
-  </main>
 
-  <!-- HALAMAN 2: AREA LOGIN / REGISTER / DASHBOARD FG & ADMIN -->
+    <div id="postsList" class="catalog-grid">
+      <div class="empty-state">Memuat katalog foto Sunmori...</div>
+    </div>
+  </section>
+
+  <!-- TAB 2: DAFTAR AKUN FG & BIO -->
+  <section id="directorySection" class="hidden">
+    <div class="section-header">
+      <h2>Daftar Fotografer Resmi</h2>
+      <p>Lihat profil, bio, Instagram, dan daftar katalog dari setiap fotografer.</p>
+    </div>
+    <div id="fgDirectoryList" class="fg-grid">
+      <div class="empty-state">Memuat daftar fotografer...</div>
+    </div>
+  </section>
+
+  <!-- TAB 3: DASHBOARD FG & ADMIN -->
   <section id="fgSection" class="hidden">
     
-    <!-- FORM LOGIN & DAFTAR -->
+    <!-- FORM LOGIN / REGISTER -->
     <div id="authBox" class="card">
       <h2 id="authTitle">Login Fotografer (FG)</h2>
       
       <div id="registerFields" class="hidden">
-        <label for="regBrand">Nama Brand / Fotografer</label>
+        <label>Nama Brand / Fotografer</label>
         <input type="text" id="regBrand" placeholder="Contoh: Morning Ride">
-        
-        <label for="regWa">Nomor WhatsApp (Awali 62)</label>
-        <input type="number" id="regWa" placeholder="Contoh: 6281234567890">
+
+        <label>Foto Profil Akun (Dari Galeri HP)</label>
+        <input type="file" id="regAvatarFile" accept="image/*" class="file-input">
+
+        <label>Bio Singkat Fotografer</label>
+        <textarea id="regBio" rows="2" placeholder="Contoh: Spesialis cornering Lembang &amp; Ciwidey. Gear Sony A7III."></textarea>
+
+        <label>Username Instagram (Tanpa @)</label>
+        <input type="text" id="regIg" placeholder="Contoh: morningride.id">
+
+        <label>Nomor WhatsApp (Awali 62)</label>
+        <input type="number" id="regWa" placeholder="Contoh: 6281313037591">
       </div>
 
-      <label for="authEmail">Email</label>
+      <label>Email</label>
       <input type="email" id="authEmail" placeholder="email@gmail.com">
 
-      <label for="authPass">Password (Minimal 6 karakter)</label>
+      <label>Password (Minimal 6 karakter)</label>
       <input type="password" id="authPass" placeholder="******">
 
       <button type="button" id="btnSubmitAuth" class="btn btn-primary" onclick="handleAuth()">Masuk (Login)</button>
@@ -72,42 +109,82 @@
 
     <!-- DASHBOARD SETELAH LOGIN -->
     <div id="dashboardBox" class="hidden">
+      <!-- KARTU PROFIL FG -->
       <div class="card">
-        <div class="dash-top">
-          <div>
-            <h2 class="no-border" id="dashBrandName">Nama Brand</h2>
-            <span id="dashStatusBadge" class="status-pending">Pending</span>
+        <div class="profile-top">
+          <img id="dashAvatarImg" src="" alt="Profil FG" class="avatar-lg">
+          <div class="profile-info">
+            <div class="profile-name-row">
+              <h2 id="dashBrandName">Nama Brand</h2>
+              <span id="dashStatusBadge" class="status-pending">PENDING</span>
+            </div>
+            <p id="dashBioText" class="profile-bio-preview">Belum ada bio.</p>
+            <p id="dashContacts" class="profile-meta">IG: - | WA: -</p>
           </div>
-          <button type="button" class="btn btn-outline btn-sm" onclick="logoutUser()">Keluar</button>
         </div>
+
+        <div class="profile-actions-row">
+          <button type="button" class="btn btn-primary btn-sm" onclick="toggleEditProfile()">Pengaturan Edit Profil &amp; Bio</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="logoutUser()">Keluar</button>
+        </div>
+
+        <!-- PENGATURAN EDIT PROFIL -->
+        <div id="editProfileBox" class="edit-profile-drawer hidden">
+          <h3>Pengaturan Profil Akun</h3>
+          <label>Ganti Foto Profil (Dari Galeri HP)</label>
+          <input type="file" id="editAvatarFile" accept="image/*" class="file-input">
+
+          <label>Nama Brand / Fotografer</label>
+          <input type="text" id="editBrand">
+
+          <label>Halaman Bio / Deskripsi Akun</label>
+          <textarea id="editBio" rows="3" placeholder="Tulis bio, kamera yang dipakai, atau spot favoritmu..."></textarea>
+
+          <label>Username Instagram (Tanpa @)</label>
+          <input type="text" id="editIg" placeholder="morningride.id">
+
+          <label>Nomor WhatsApp (Awali 62)</label>
+          <input type="number" id="editWa">
+
+          <button type="button" id="btnSaveProfile" class="btn btn-success" onclick="saveProfileChanges()">Simpan Pengaturan Profil</button>
+        </div>
+
         <p id="pendingNotice" class="alert-warning hidden">
-          Akun Anda sedang menunggu persetujuan Admin (Cakra Hikari). Setelah disetujui, form upload link Google Drive akan muncul di sini.
+          Akun Anda sedang menunggu persetujuan Admin (Cakra Hikari). Setelah disetujui, form upload katalog &amp; tag AI akan terbuka.
         </p>
       </div>
 
-      <!-- FORM UPLOAD LINK DRIVE (Khusus status APPROVED) -->
+      <!-- FORM POSTING KATALOG + DATA AI -->
       <div id="uploadPostBox" class="card hidden">
-        <h2>+ Posting Link Foto Sunmori</h2>
-        <label for="postTitle">Tanggal &amp; Lokasi Sunmori</label>
+        <h2>+ Posting Katalog Foto &amp; Data AI</h2>
+        <label>Tanggal &amp; Lokasi Sunmori</label>
         <input type="text" id="postTitle" placeholder="Contoh: 28 Des 2026 - Lembang (07.00 - 09.00)">
 
-        <label for="postDrive">Link Folder Google Drive Preview</label>
+        <label>Link Folder Google Drive Preview</label>
         <input type="url" id="postDrive" placeholder="https://drive.google.com/drive/folders/...">
 
-        <label for="postPrice">Daftar Harga Paket Foto</label>
-        <textarea id="postPrice" rows="3" placeholder="1 Foto HD: Rp 15.000&#10;3 Foto HD: Rp 40.000"></textarea>
+        <label>Tag Jenis Motor (Untuk Pencarian AI)</label>
+        <input type="text" id="postAiMotors" placeholder="Contoh: ZX25R, CBR250RR, R15, Vario 160, NMAX, Aerox">
 
-        <button type="button" class="btn btn-success" onclick="publishPost()">Tayangkan ke Katalog</button>
+        <label>Tag Warna Motor / Helm (Untuk Pencarian AI)</label>
+        <input type="text" id="postAiColors" placeholder="Contoh: Hitam, Merah, Putih, Biru, Hijau">
+
+        <label>Tag Kode / Huruf Plat Nomor (Opsional)</label>
+        <input type="text" id="postAiPlates" placeholder="Contoh: D, B, F, Z, D 4512, B 3920">
+
+        <label>Daftar Harga Paket Foto</label>
+        <textarea id="postPrice" rows="3" placeholder="1 Foto HD: Rp 15.000&#10;Paket 3 Foto HD: Rp 40.000"></textarea>
+
+        <button type="button" id="btnPublishPost" class="btn btn-success" onclick="publishPost()">Tayangkan ke Katalog</button>
       </div>
 
-      <!-- PANEL SUPER ADMIN -->
-      <div id="adminPanelBox" class="card admin-card hidden">
-        <h2>Panel Persetujuan Admin (Cakra Hikari)</h2>
-        <p class="muted-text mb-10">Setujui (Approve) akun FG agar mereka bisa memposting link foto.</p>
+      <!-- PANEL SUPER ADMIN (CAKRA HIKARI) -->
+      <div id="adminPanelBox" class="card admin-panel hidden">
+        <h2>Panel Persetujuan &amp; Kelola Akun FG (Cakra Hikari)</h2>
+        <p class="help-text" style="margin-bottom:12px;">Kelola pendaftaran FG baru: Setujui (Approve), Tangguhkan, atau Hapus akun.</p>
         <div id="fgUsersList">Memuat daftar FG...</div>
       </div>
     </div>
-
   </section>
 
   <footer class="footer">
