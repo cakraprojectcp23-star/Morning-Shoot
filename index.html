@@ -37,12 +37,7 @@
     h1 { font-size: 24px; font-weight: 800; color: #ffffff; }
     .subtitle { font-size: 13px; color: #94a3b8; margin-top: 2px; }
     
-    /* Navigasi Tab */
-    .nav-tabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
-    }
+    .nav-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
     .tab-btn {
       flex: 1;
       padding: 12px;
@@ -54,11 +49,7 @@
       font-size: 13px;
       cursor: pointer;
     }
-    .tab-btn.active {
-      background: #38bdf8;
-      color: #0f172a;
-      border-color: #38bdf8;
-    }
+    .tab-btn.active { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
 
     .card {
       background-color: #131b2e;
@@ -75,7 +66,6 @@
       padding-bottom: 8px;
     }
 
-    /* Form Elements */
     label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; margin-top: 10px; }
     input, textarea {
       width: 100%;
@@ -104,7 +94,6 @@
     .btn-danger { background: #ef4444; color: #ffffff; }
     .btn-outline { background: transparent; border: 1px solid #475569; color: #cbd5e1; }
 
-    /* Kartu Katalog Foto */
     .post-card {
       background: #1e293b;
       border: 1px solid #334155;
@@ -118,31 +107,27 @@
     .btn-group { display: flex; gap: 8px; margin-top: 10px; }
     .btn-group a { flex: 1; margin-top: 0; font-size: 13px; padding: 10px 8px; }
 
-    /* Status Badge */
     .status-pending { background: #f59e0b; color: #000; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
     .status-approved { background: #22c55e; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
 
-    .hidden { display: none; }
+    .hidden { display: none !important; }
     .footer { text-align: center; font-size: 12px; color: #64748b; margin-top: 24px; }
   </style>
 </head>
 <body>
 
 <div class="container">
-  <!-- HEADER -->
   <div class="header">
     <span class="badge">Sunmori Photo Platform</span>
     <h1>MORNING RIDE</h1>
     <p class="subtitle">Katalog Foto HD &bull; Komunitas Fotografer Sunmori</p>
   </div>
 
-  <!-- MENU NAVIGASI -->
   <div class="nav-tabs">
-    <button id="tabCatalogBtn" class="tab-btn active" onclick="switchTab('catalog')">📸 Katalog Foto</button>
-    <button id="tabFgBtn" class="tab-btn" onclick="switchTab('fg')">🔐 Area FG / Admin</button>
+    <button type="button" id="tabCatalogBtn" class="tab-btn active" onclick="switchTab('catalog')">📸 Katalog Foto</button>
+    <button type="button" id="tabFgBtn" class="tab-btn" onclick="switchTab('fg')">🔐 Area FG / Admin</button>
   </div>
 
-  <!-- HALAMAN 1: KATALOG FOTO PUBLIK -->
   <div id="catalogSection">
     <div class="card">
       <h2>Pilih Sesi Sunmori & Fotografer</h2>
@@ -152,16 +137,13 @@
     </div>
   </div>
 
-  <!-- HALAMAN 2: AREA LOGIN / REGISTER / DASHBOARD FG & ADMIN -->
   <div id="fgSection" class="hidden">
-    
-    <!-- FORM LOGIN & DAFTAR (Jika belum login) -->
     <div id="authBox" class="card">
       <h2 id="authTitle">Login Fotografer (FG)</h2>
       
       <div id="registerFields" class="hidden">
         <label>Nama Brand / Fotografer</label>
-        <input type="text" id="regBrand" placeholder="Contoh: Cakra Motoshoot">
+        <input type="text" id="regBrand" placeholder="Contoh: Morning Ride">
         
         <label>Nomor WhatsApp (Awali 62)</label>
         <input type="number" id="regWa" placeholder="Contoh: 6281234567890">
@@ -173,11 +155,10 @@
       <label>Password (Minimal 6 karakter)</label>
       <input type="password" id="authPass" placeholder="******">
 
-      <button id="btnSubmitAuth" class="btn btn-primary" onclick="handleAuth()">Masuk (Login)</button>
-      <button id="btnToggleAuth" class="btn btn-outline" onclick="toggleAuthMode()">Belum punya akun? Daftar FG Baru</button>
+      <button type="button" id="btnSubmitAuth" class="btn btn-primary" onclick="handleAuth()">Masuk (Login)</button>
+      <button type="button" id="btnToggleAuth" class="btn btn-outline" onclick="toggleAuthMode()">Belum punya akun? Daftar FG Baru</button>
     </div>
 
-    <!-- DASHBOARD SETELAH LOGIN -->
     <div id="dashboardBox" class="hidden">
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -185,14 +166,13 @@
             <h2 style="border:none; margin:0; padding:0;" id="dashBrandName">Nama Brand</h2>
             <span id="dashStatusBadge" class="status-pending">Pending</span>
           </div>
-          <button class="btn btn-outline" style="width:auto; margin:0; padding:6px 12px; font-size:12px;" onclick="logoutUser()">Keluar</button>
+          <button type="button" class="btn btn-outline" style="width:auto; margin:0; padding:6px 12px; font-size:12px;" onclick="logoutUser()">Keluar</button>
         </div>
         <p id="pendingNotice" class="hidden" style="margin-top:12px; font-size:13px; color:#fbbf24; background:#451a03; padding:10px; border-radius:8px;">
           ⏳ Akun Anda sedang menunggu persetujuan Admin (Cakra Hikari). Setelah disetujui, form upload link Google Drive akan muncul di sini.
         </p>
       </div>
 
-      <!-- FORM UPLOAD LINK DRIVE (Hanya muncul jika status APPROVED) -->
       <div id="uploadPostBox" class="card hidden">
         <h2>+ Posting Link Foto Sunmori</h2>
         <label>Tanggal & Lokasi Sunmori</label>
@@ -204,17 +184,15 @@
         <label>Daftar Harga Paket Foto</label>
         <textarea id="postPrice" rows="3" placeholder="1 Foto HD: Rp 15.000&#10;3 Foto HD: Rp 40.000"></textarea>
 
-        <button class="btn btn-success" onclick="publishPost()">Tayangkan ke Katalog</button>
+        <button type="button" class="btn btn-success" onclick="publishPost()">Tayangkan ke Katalog</button>
       </div>
 
-      <!-- PANEL SUPER ADMIN (Hanya muncul untuk Email Admin Utama) -->
       <div id="adminPanelBox" class="card hidden" style="border-color:#38bdf8;">
         <h2>👑 Panel Persetujuan Admin (Cakra Hikari)</h2>
         <p style="font-size:12px; color:#94a3b8; margin-bottom:10px;">Setujui (Approve) akun FG agar mereka bisa memposting link foto.</p>
         <div id="fgUsersList">Memuat daftar FG...</div>
       </div>
     </div>
-
   </div>
 
   <div class="footer">
@@ -222,19 +200,38 @@
   </div>
 </div>
 
-<!-- SCRIPT FIREBASE & LOGIKA APLIKASI -->
+<!-- SCRIPT UI STANDAR (DIJAMIN JALAN DI SEMUA BROWSER HP) -->
+<script>
+  var isRegisterMode = false;
+
+  function switchTab(tab) {
+    document.getElementById('catalogSection').classList.toggle('hidden', tab !== 'catalog');
+    document.getElementById('fgSection').classList.toggle('hidden', tab !== 'fg');
+    document.getElementById('tabCatalogBtn').classList.toggle('active', tab === 'catalog');
+    document.getElementById('tabFgBtn').classList.toggle('active', tab === 'fg');
+  }
+
+  function toggleAuthMode() {
+    isRegisterMode = !isRegisterMode;
+    document.getElementById('registerFields').classList.toggle('hidden', !isRegisterMode);
+    document.getElementById('authTitle').innerText = isRegisterMode ? "Daftar Fotografer (FG) Baru" : "Login Fotografer (FG)";
+    document.getElementById('btnSubmitAuth').innerText = isRegisterMode ? "Daftar Sekarang" : "Masuk (Login)";
+    document.getElementById('btnToggleAuth').innerText = isRegisterMode ? "Sudah punya akun? Login di sini" : "Belum punya akun? Daftar FG Baru";
+  }
+</script>
+
+<!-- SCRIPT FIREBASE DATABASE & LOGIN -->
 <script type="module">
   import { initializeApp } from "https://gstatic.com";
   import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://gstatic.com";
   import { getFirestore, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, collection, query, orderBy } from "https://gstatic.com";
 
-  // =========================================================================
+  // GANTI DENGAN EMAIL GMAIL ADMIN KAMU!
   const ADMIN_EMAIL = "cakraproject.cp23@gmail.com";
-  // =========================================================================
 
   const firebaseConfig = {
     apiKey: "AIzaSyBVYeguykcoqEyePluCzjbMxqxJkoLAuMk",
-    authDomain: "morning-shoot.firebaseapp.com",
+    authDomain: "https://firebaseapp.com",
     projectId: "morning-shoot",
     storageBucket: "morning-shoot.firebasestorage.app",
     messagingSenderId: "725711689904",
@@ -245,20 +242,12 @@
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const db = getFirestore(app);
-
-  let isRegisterMode = false;
   let currentUserData = null;
 
-  // Navigasi Tab
-  window.switchTab = (tab) => {
-    document.getElementById('catalogSection').classList.toggle('hidden', tab !== 'catalog');
-    document.getElementById('fgSection').classList.toggle('hidden', tab !== 'fg');
-    document.getElementById('tabCatalogBtn').classList.toggle('active', tab === 'catalog');
-    document.getElementById('tabFgBtn').classList.toggle('active', tab === 'fg');
-  };
+  window.handleAuth = async () => {
+    const email = document.getElementById('authEmail').value.trim();
+    const pass = document.getElementById('authPass').value.trim();
+    if (!email || !pass) return alert("Email dan password wajib diisi!");
 
-  // Toggle Login / Daftar
-  window.toggleAuthMode = () => {
-    isRegisterMode = !isRegisterMode;
-    document.getElementById('registerFields').classList.toggle('hidden', !isRegisterMode);
-    document.getElementById('authTitle').innerText = isRegisterMode ? "Daftar Fotografer (FG) Baru" : "Login Fotografer (FG)";
+    try {
+      if (window.isRegisterMode) {
