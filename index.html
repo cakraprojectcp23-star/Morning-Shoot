@@ -322,7 +322,7 @@
     <p>Dibuat untuk membantu & memberikan kenyamanan bagi para photographer Indonesia.</p>
   </footer>
 
-  <!-- STANDARD UI & DIRECT FIREBASE SCRIPT (100% SELF-CONTAINED IN INDEX.HTML) -->
+  <!-- STANDARD UI & DIRECT FIREBASE ENGINE -->
   <script>
     var authRole = "rider";
     var isRegister = false;
@@ -398,7 +398,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
-  <!-- INLINE APP ENGINE (ELIMINATES EXTERNAL APP.JS CACHE ISSUES) -->
   <script>
     var ADMIN_EMAIL = "cakraproject.cp23@gmail.com";
 
@@ -444,7 +443,7 @@
     async function handleAuthClick() {
       var msgEl = document.getElementById("authStatusMsg");
       if (!auth || !db) {
-        msgEl.innerText = "Koneksi server gagal dimuat. Coba matikan VPN/AdBlocker atau refresh halaman.";
+        msgEl.innerText = "Server belum termuat. Silakan muat ulang halaman (Refresh) dan pastikan koneksi internet aktif.";
         return;
       }
 
@@ -499,7 +498,7 @@
         if (err.code === "auth/invalid-credential" || err.code === "auth/wrong-password" || err.code === "auth/user-not-found") {
           errMsg = "Email atau password salah. Jika belum pernah mendaftar, tap 'Belum punya akun? Daftar sekarang' di bawah.";
         } else if (err.code === "auth/email-already-in-use") {
-          errMsg = "Email ini sudah terdaftar! Silakan ubah ke mode 'Sign In' lalu masukkan password Anda.";
+          errMsg = "Email ini sudah terdaftar! Silakan tap 'Sudah punya akun? Sign In' lalu masukkan password Anda.";
         }
         msgEl.innerText = errMsg;
       } finally {
