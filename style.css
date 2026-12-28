@@ -1,5 +1,5 @@
 /* =========================================================
-   MORNING RIDE - PRO DESIGN SYSTEM (FIXED & RESPONSIVE)
+   MORNING RIDE - CLEAN RACING DESIGN SYSTEM
    ========================================================= */
 :root,
 [data-theme="racing"] {
@@ -189,31 +189,31 @@ body {
   color: var(--accent-text);
 }
 
-/* AI SMART FINDER BOX */
-.ai-search-card {
+/* SEARCH CARD (TANGGAL & NAMA FG) */
+.search-card {
   background: var(--bg-card);
-  border: 1px solid var(--accent);
+  border: 1px solid var(--border);
   border-radius: 16px;
-  padding: 16px;
+  padding: 15px;
   margin-bottom: 16px;
   box-shadow: var(--shadow);
 }
 
-.ai-header {
+.search-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 6px;
+  margin-bottom: 10px;
 }
 
-.ai-spark {
+.search-title {
   font-size: 12px;
   font-weight: 900;
   color: var(--accent);
   letter-spacing: 0.8px;
 }
 
-.btn-reset-ai {
+.btn-reset-search {
   background: var(--accent-soft);
   color: var(--accent);
   border: none;
@@ -224,20 +224,14 @@ body {
   cursor: pointer;
 }
 
-.ai-sub {
-  font-size: 12px;
-  color: var(--text-muted);
-  margin-bottom: 10px;
-}
-
-.ai-grid {
+.search-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 
-.ai-grid input {
-  padding: 10px;
+.search-grid input {
+  padding: 10px 11px;
   font-size: 12.5px;
   border-radius: 8px;
   border: 1px solid var(--border);
@@ -245,11 +239,11 @@ body {
   color: var(--text-main);
 }
 
-.ai-count {
+.result-count {
   margin-top: 8px;
   font-size: 11.5px;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--text-muted);
 }
 
 /* CATALOG CARDS */
@@ -322,23 +316,7 @@ body {
   font-size: 17px;
   font-weight: 800;
   color: var(--text-main);
-  margin-bottom: 8px;
-}
-
-.ai-tags-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
   margin-bottom: 10px;
-}
-
-.ai-tag-pill {
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 11px;
-  font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 6px;
 }
 
 .post-price-box {

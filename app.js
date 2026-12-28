@@ -69,7 +69,6 @@ function getDefaultAvatar(name) {
   return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
 }
 
-// Kompres foto profil ke 150x150px JPEG agar ringan & tidak melebihi batas Firestore
 function compressImageFile(file) {
   return new Promise((resolve) => {
     if (!file) return resolve("");
@@ -96,7 +95,6 @@ function compressImageFile(file) {
   });
 }
 
-// Preview langsung saat memilih foto di form Edit Profil
 window.previewSelectedAvatar = (input) => {
   if (input.files && input.files[0]) {
     const reader = new FileReader();
@@ -135,16 +133,15 @@ window.switchTab = (tab) => {
 // FILTER BY SPECIFIC FG FROM DIRECTORY
 window.viewFgCatalog = (fgName) => {
   window.switchTab("catalog");
-  document.getElementById("searchInput").value = fgName;
+  document.getElementById("searchDateInput").value = "";
+  document.getElementById("searchFgInput").value = fgName;
   window.filterPosts();
 };
 
-// RESET AI FILTER
-window.resetAiFilter = () => {
-  document.getElementById("aiMotorInput").value = "";
-  document.getElementById("aiColorInput").value = "";
-  document.getElementById("aiPlateInput").value = "";
-  document.getElementById("searchInput").value = "";
+// RESET SEARCH
+window.resetSearch = () => {
+  document.getElementById("searchDateInput").value = "";
+  document.getElementById("searchFgInput").value = "";
   window.filterPosts();
 };
 
@@ -220,7 +217,7 @@ window.handleAuth = async () => {
 
 window.logoutUser = () => signOut(auth);
 
-// TOGGLE EDIT PROFIL
+// EDIT PROFILE
 window.toggleEditProfile = () => {
   const box = document.getElementById("editProfileBox");
   const isNowHidden = box.classList.toggle("hidden");
@@ -235,7 +232,6 @@ window.toggleEditProfile = () => {
   }
 };
 
-// SIMPAN PENGATURAN PROFIL & FOTO
 window.saveProfileChanges = async () => {
   if (!currentUserData) return alert("Silakan login ulang terlebih dahulu.");
 
@@ -268,7 +264,6 @@ window.saveProfileChanges = async () => {
       status: currentUserData.status || "approved"
     };
 
-    // Gunakan setDoc dengan merge:true agar aman meski dokumen user baru dibuat
     await setDoc(doc(db, "users", currentUserData.uid), updatedPayload, { merge: true });
 
     currentUserData = { uid: currentUserData.uid, ...updatedPayload };
@@ -328,7 +323,6 @@ onAuthStateChanged(auth, async (user) => {
 
       currentUserData = { uid: user.uid, ...data };
     } else {
-      // Auto-buat profil jika akun Authentication ada namun dokumen Firestore terhapus
       const fallbackData = {
         brand: isSuperAdmin ? "Morning Ride (Admin)" : user.email.split("@")[0],
         wa: "",
@@ -360,13 +354,10 @@ onAuthStateChanged(auth, async (user) => {
   }
 });
 
-// PUBLISH POST WITH AI TAGS
+// PUBLISH POST
 window.publishPost = async () => {
   const title = document.getElementById("postTitle").value.trim();
   const drive = document.getElementById("postDrive").value.trim();
-  const aiMotors = document.getElementById("postAiMotors").value.trim();
-  const aiColors = document.getElementById("postAiColors").value.trim();
-  const aiPlates = document.getElementById("postAiPlates").value.trim();
   const price = document.getElementById("postPrice").value.trim();
 
   if (!title || !drive || !price) {
@@ -386,19 +377,13 @@ window.publishPost = async () => {
       fgAvatar: currentUserData.avatar || "",
       title: title,
       driveLink: drive,
-      aiMotors: aiMotors,
-      aiColors: aiColors,
-      aiPlates: aiPlates,
       priceList: price,
       createdAt: Date.now()
     });
 
-    alert("Katalog & Tag AI berhasil ditayangkan!");
+    alert("Katalog foto berhasil ditayangkan!");
     document.getElementById("postTitle").value = "";
     document.getElementById("postDrive").value = "";
-    document.getElementById("postAiMotors").value = "";
-    document.getElementById("postAiColors").value = "";
-    document.getElementById("postAiPlates").value = "";
     document.getElementById("postPrice").value = "";
     await loadPublicPosts();
   } catch (err) {
@@ -432,7 +417,6 @@ async function loadAllUsersAndDirectory() {
       const waGreet = encodeURIComponent(`Halo ${brandName}, saya lihat profil kamu di Morning Ride.`);
       const isUserAdmin = u.email && u.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
 
-      // Tampilkan di tab Akun FG jika status approved (atau jika dia Super Admin)
       if (u.status === "approved" || isUserAdmin) {
         dirHtml += `
           <div class="fg-card">
@@ -461,7 +445,6 @@ async function loadAllUsersAndDirectory() {
         `;
       }
 
-      // Panel Admin untuk mengelola semua FG lain
       if (!isUserAdmin) {
         const statusStr = u.status || "pending";
         adminHtml += `
@@ -531,9 +514,9 @@ async function loadPublicPosts() {
 
 function renderPosts(posts) {
   const listEl = document.getElementById("postsList");
-  const countEl = document.getElementById("aiResultCount");
+  const countEl = document.getElementById("resultCount");
   if (countEl) {
-    countEl.innerText = `Ditemukan ${posts.length} sesi katalog foto`;
+    countEl.innerText = `Menampilkan ${posts.length} sesi katalog foto`;
   }
 
   if (!posts.length) {
@@ -557,11 +540,6 @@ function renderPosts(posts) {
       (currentUserData.uid === p.fgUid ||
         currentUserData.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
 
-    let tagsHtml = "";
-    if (p.aiMotors) tagsHtml += `<span class="ai-tag-pill">Motor: ${p.aiMotors}</span>`;
-    if (p.aiColors) tagsHtml += `<span class="ai-tag-pill">Warna: ${p.aiColors}</span>`;
-    if (p.aiPlates) tagsHtml += `<span class="ai-tag-pill">Plat: ${p.aiPlates}</span>`;
-
     html += `
       <article class="post-card">
         <div class="post-header">
@@ -580,7 +558,6 @@ function renderPosts(posts) {
         </div>
 
         <h3 class="post-title">${p.title}</h3>
-        ${tagsHtml ? `<div class="ai-tags-row">${tagsHtml}</div>` : ""}
 
         <div class="post-price-box">
           <span class="price-label">Daftar Harga Paket Foto HD</span>${p.priceList}
@@ -603,29 +580,18 @@ function renderPosts(posts) {
 }
 
 window.filterPosts = () => {
-  const qMotor = document.getElementById("aiMotorInput").value.trim().toLowerCase();
-  const qColor = document.getElementById("aiColorInput").value.trim().toLowerCase();
-  const qPlate = document.getElementById("aiPlateInput").value.trim().toLowerCase();
-  const qGeneral = document.getElementById("searchInput").value.trim().toLowerCase();
+  const qDate = document.getElementById("searchDateInput").value.trim().toLowerCase();
+  const qFg = document.getElementById("searchFgInput").value.trim().toLowerCase();
 
   const filtered = allPostsCache.filter((p) => {
     const latestUser = usersMap[p.fgUid] || {};
     const brandName = (latestUser.brand || p.fgBrand || "").toLowerCase();
     const title = (p.title || "").toLowerCase();
-    const motors = (p.aiMotors || "").toLowerCase();
-    const colors = (p.aiColors || "").toLowerCase();
-    const plates = (p.aiPlates || "").toLowerCase();
 
-    const matchMotor = !qMotor || motors.includes(qMotor) || title.includes(qMotor);
-    const matchColor = !qColor || colors.includes(qColor) || title.includes(qColor);
-    const matchPlate = !qPlate || plates.includes(qPlate) || title.includes(qPlate);
-    const matchGeneral =
-      !qGeneral ||
-      title.includes(qGeneral) ||
-      brandName.includes(qGeneral) ||
-      motors.includes(qGeneral);
+    const matchDate = !qDate || title.includes(qDate);
+    const matchFg = !qFg || brandName.includes(qFg);
 
-    return matchMotor && matchColor && matchPlate && matchGeneral;
+    return matchDate && matchFg;
   });
 
   renderPosts(filtered);

@@ -28,33 +28,29 @@
   <header class="hero-banner">
     <div class="hero-overlay">
       <img src="banner-logo.png" alt="Morning Ride - Ride Photography Community" class="hero-banner-logo" onerror="this.style.display='none'">
-      <p class="hero-desc">Cari foto aksi Sunmori lebih cepat &amp; akurat dengan AI Finder (Jenis Motor, Plat Nomor, Warna) dan hubungi langsung fotografernya.</p>
+      <p class="hero-desc">Temukan foto aksi Sunmori terbaikmu berdasarkan tanggal liputan atau fotografer favorit, lalu order file HD langsung ke FG.</p>
     </div>
   </header>
 
   <!-- MAIN NAVIGATION -->
   <nav class="nav-tabs">
-    <button type="button" id="tabCatalogBtn" class="tab-btn active" onclick="switchTab('catalog')">Katalog &amp; AI</button>
+    <button type="button" id="tabCatalogBtn" class="tab-btn active" onclick="switchTab('catalog')">Katalog Foto</button>
     <button type="button" id="tabDirBtn" class="tab-btn" onclick="switchTab('directory')">Akun FG</button>
     <button type="button" id="tabFgBtn" class="tab-btn" onclick="switchTab('fg')">Dashboard FG</button>
   </nav>
 
-  <!-- TAB 1: KATALOG & PENCARIAN AI -->
+  <!-- TAB 1: KATALOG & PENCARIAN TANGGAL / NAMA FG -->
   <section id="catalogSection">
-    <div class="ai-search-card">
-      <div class="ai-header">
-        <span class="ai-spark">AI SMART FINDER</span>
-        <button type="button" class="btn-reset-ai" onclick="resetAiFilter()">Reset Filter</button>
+    <div class="search-card">
+      <div class="search-header">
+        <span class="search-title">CARI KATALOG SUNMORI</span>
+        <button type="button" class="btn-reset-search" onclick="resetSearch()">Reset</button>
       </div>
-      <p class="ai-sub">Filter akurat berdasarkan jenis motor, warna dominan, atau plat nomor yang terdeteksi di sesi liputan.</p>
-      
-      <div class="ai-grid">
-        <input type="text" id="aiMotorInput" placeholder="Jenis Motor (ZX25R, Vario)" oninput="filterPosts()">
-        <input type="text" id="aiColorInput" placeholder="Warna (Hitam, Merah, Biru)" oninput="filterPosts()">
-        <input type="text" id="aiPlateInput" placeholder="Plat Nomor (D 1234 / D)" oninput="filterPosts()">
-        <input type="text" id="searchInput" placeholder="Lokasi / Nama FG (Lembang)" oninput="filterPosts()">
+      <div class="search-grid">
+        <input type="text" id="searchDateInput" placeholder="Cari Tanggal / Lokasi (misal: 28 Des, Lembang)" oninput="filterPosts()">
+        <input type="text" id="searchFgInput" placeholder="Cari Nama FG (misal: Morning Ride)" oninput="filterPosts()">
       </div>
-      <div id="aiResultCount" class="ai-count">Memuat katalog...</div>
+      <div id="resultCount" class="result-count">Memuat katalog...</div>
     </div>
 
     <div id="postsList" class="catalog-grid">
@@ -156,27 +152,18 @@
         </div>
 
         <p id="pendingNotice" class="alert-warning hidden">
-          Akun Anda sedang menunggu persetujuan Admin (Cakra Hikari). Setelah disetujui, form upload katalog &amp; tag AI akan terbuka.
+          Akun Anda sedang menunggu persetujuan Admin (Cakra Hikari). Setelah disetujui, form upload link katalog akan terbuka.
         </p>
       </div>
 
-      <!-- FORM POSTING KATALOG + DATA AI -->
+      <!-- FORM POSTING KATALOG -->
       <div id="uploadPostBox" class="card hidden">
-        <h2>+ Posting Katalog Foto &amp; Data AI</h2>
+        <h2>+ Posting Katalog Foto Sunmori</h2>
         <label>Tanggal &amp; Lokasi Sunmori</label>
         <input type="text" id="postTitle" placeholder="Contoh: 28 Des 2026 - Lembang (07.00 - 09.00)">
 
         <label>Link Folder Google Drive Preview</label>
         <input type="url" id="postDrive" placeholder="https://drive.google.com/drive/folders/...">
-
-        <label>Tag Jenis Motor (Untuk Pencarian AI)</label>
-        <input type="text" id="postAiMotors" placeholder="Contoh: ZX25R, CBR250RR, R15, Vario 160, NMAX">
-
-        <label>Tag Warna Motor / Helm (Untuk Pencarian AI)</label>
-        <input type="text" id="postAiColors" placeholder="Contoh: Hitam, Merah, Putih, Biru, Hijau">
-
-        <label>Tag Kode / Huruf Plat Nomor (Opsional)</label>
-        <input type="text" id="postAiPlates" placeholder="Contoh: D, B, F, Z, D 4512">
 
         <label>Daftar Harga Paket Foto</label>
         <textarea id="postPrice" rows="3" placeholder="1 Foto HD: Rp 15.000&#10;Paket 3 Foto HD: Rp 40.000"></textarea>
