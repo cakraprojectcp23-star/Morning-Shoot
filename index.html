@@ -147,7 +147,7 @@
 
         <button type="button" id="btnDoAuth" class="px-btn-dark" onclick="handleAuthClick()">Sign In</button>
         <button type="button" id="btnToggleReg" class="px-btn-link" onclick="toggleRegMode()">Belum punya akun? Daftar sekarang</button>
-        <p id="authStatusMsg" style="margin-top:10px; font-size:12px; color:#dc2626; text-align:center;"></p>
+        <p id="authStatusMsg" style="margin-top:12px; font-size:12px; color:#dc2626; text-align:center; font-weight:600;"></p>
       </div>
 
       <div id="studioWorkspace" class="hidden">
@@ -322,20 +322,10 @@
     <p>Dibuat untuk membantu & memberikan kenyamanan bagi para photographer Indonesia.</p>
   </footer>
 
-  <!-- STANDARD UI & SAFE WRAPPER SCRIPT -->
+  <!-- STANDARD UI & DIRECT FIREBASE SCRIPT (100% SELF-CONTAINED IN INDEX.HTML) -->
   <script>
     var authRole = "rider";
     var isRegister = false;
-
-    function handleAuthClick() {
-      var msgEl = document.getElementById("authStatusMsg");
-      if (typeof window.processAuth === "function") {
-        msgEl.innerText = "";
-        window.processAuth();
-      } else {
-        msgEl.innerText = "Sedang menghubungkan ke server login... Tunggu 2 detik lalu tekan lagi. Pastikan koneksi internet aktif.";
-      }
-    }
 
     function navTo(page) {
       var views = document.querySelectorAll(".px-view");
@@ -348,9 +338,9 @@
       var targetBtn = document.getElementById("menu-" + page);
       if (targetBtn) targetBtn.classList.add("active");
 
-      if (page === "galleries" && window.loadAllGalleryData) window.loadAllGalleryData();
-      if (page === "photographers" && window.renderPhotographersPage) window.renderPhotographersPage();
-      if (page === "studio" && window.renderMyCollections) window.renderMyCollections();
+      if (page === "galleries" && typeof loadAllGalleryData === "function") loadAllGalleryData();
+      if (page === "photographers" && typeof renderPhotographersPage === "function") renderPhotographersPage();
+      if (page === "studio" && typeof renderMyCollections === "function") renderMyCollections();
     }
 
     function setAuthRole(role) {
@@ -385,41 +375,793 @@
       document.getElementById("stMenuProfile").classList.toggle("active", v === "profile");
       document.getElementById("stMenuAdmin").classList.toggle("active", v === "admin");
 
-      if (v === "collections" && window.renderMyCollections) window.renderMyCollections();
-      if (v === "admin" && window.renderAdminFgList) window.renderAdminFgList();
+      if (v === "collections" && typeof renderMyCollections === "function") renderMyCollections();
+      if (v === "admin" && typeof renderAdminFgList === "function") renderAdminFgList();
     }
 
-    function openNewCollectionModal() {
-      document.getElementById("newCollectionModal").classList.remove("hidden");
-    }
-
-    function closeNewCollectionModal() {
-      document.getElementById("newCollectionModal").classList.add("hidden");
-    }
-
-    function closeFavoritesModal() {
-      document.getElementById("favoritesModal").classList.add("hidden");
-    }
-
-    function closePxLightbox() {
-      document.getElementById("pxLightbox").classList.add("hidden");
-    }
-
+    function openNewCollectionModal() { document.getElementById("newCollectionModal").classList.remove("hidden"); }
+    function closeNewCollectionModal() { document.getElementById("newCollectionModal").classList.add("hidden"); }
+    function closeFavoritesModal() { document.getElementById("favoritesModal").classList.add("hidden"); }
+    function closePxLightbox() { document.getElementById("pxLightbox").classList.add("hidden"); }
     function closeClientReader() {
       document.getElementById("view-client-reader").classList.add("hidden");
       document.getElementById("view-galleries").classList.remove("hidden");
     }
-
     function scrollToGalleryGrid() {
       var el = document.getElementById("galleryGridAnchor");
       if (el) el.scrollIntoView({ behavior: "smooth" });
     }
   </script>
 
-  <!-- FIREBASE COMPAT SDK (WORKS RELIABLY ON ALL MOBILE BROWSERS) -->
+  <!-- FIREBASE COMPAT SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="app.js"></script>
+
+  <!-- INLINE APP ENGINE (ELIMINATES EXTERNAL APP.JS CACHE ISSUES) -->
+  <script>
+    var ADMIN_EMAIL = "cakraproject.cp23@gmail.com";
+
+    var firebaseConfig = {
+      apiKey: "AIzaSyBVYeguykcoqEyePluCzjbMxqxJkoLAuMk",
+      authDomain: "morning-shoot.firebaseapp.com",
+      projectId: "morning-shoot",
+      storageBucket: "morning-shoot.firebasestorage.app",
+      messagingSenderId: "725711689904",
+      appId: "1:725711689904:web:3728658bbfc9542d414375",
+      measurementId: "G-9BFXZSTTMB"
+    };
+
+    var auth = null;
+    var db = null;
+    try {
+      if (typeof firebase !== "undefined") {
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        auth = firebase.auth();
+        db = firebase.firestore();
+      }
+    } catch (initErr) {
+      document.getElementById("authStatusMsg").innerText = "Error Init: " + initErr.message;
+    }
+
+    var currentUser = null;
+    var collectionsData = [];
+    var setsData = [];
+    var usersDirectory = {};
+    var activeReaderColId = null;
+    var activeReaderSetName = null;
+    var favoritesList = [];
+    var editingColId = null;
+    var editingSetName = null;
+    var newAvatarDataUrl = null;
+
+    function formatWa(raw) {
+      var s = String(raw || "").replace(/[^0-9]/g, "");
+      if (s.indexOf("0") === 0) s = "62" + s.slice(1);
+      return s;
+    }
+
+    async function handleAuthClick() {
+      var msgEl = document.getElementById("authStatusMsg");
+      if (!auth || !db) {
+        msgEl.innerText = "Koneksi server gagal dimuat. Coba matikan VPN/AdBlocker atau refresh halaman.";
+        return;
+      }
+
+      var email = document.getElementById("inputAuthEmail").value.trim();
+      var pass = document.getElementById("inputAuthPass").value.trim();
+
+      if (!email || !pass) {
+        msgEl.innerText = "Email dan password wajib diisi.";
+        return;
+      }
+
+      var btn = document.getElementById("btnDoAuth");
+      btn.disabled = true;
+      btn.innerText = "Memproses...";
+      msgEl.innerText = "Menghubungkan ke server...";
+
+      try {
+        if (isRegister) {
+          var name = document.getElementById("inputRegName").value.trim();
+          if (!name) throw new Error("Nama wajib diisi.");
+
+          var isAdmin = email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+          var role = isAdmin ? "fg" : authRole;
+          var wa = "";
+
+          if (role === "fg") {
+            wa = formatWa(document.getElementById("inputRegWa").value);
+            if (!wa) throw new Error("Nomor WhatsApp wajib diisi untuk fotografer.");
+          }
+
+          var cred = await auth.createUserWithEmailAndPassword(email, pass);
+          await db.collection("users").doc(cred.user.uid).set({
+            role: role,
+            brand: name,
+            wa: wa,
+            email: email,
+            ig: "",
+            bio: "",
+            linkTitle: "",
+            linkUrl: "",
+            avatar: "",
+            status: (role === "rider" || isAdmin) ? "approved" : "pending",
+            createdAt: Date.now()
+          });
+          msgEl.innerText = "";
+        } else {
+          await auth.signInWithEmailAndPassword(email, pass);
+          msgEl.innerText = "";
+        }
+      } catch (err) {
+        var errMsg = err.message || "Terjadi kesalahan.";
+        if (err.code === "auth/invalid-credential" || err.code === "auth/wrong-password" || err.code === "auth/user-not-found") {
+          errMsg = "Email atau password salah. Jika belum pernah mendaftar, tap 'Belum punya akun? Daftar sekarang' di bawah.";
+        } else if (err.code === "auth/email-already-in-use") {
+          errMsg = "Email ini sudah terdaftar! Silakan ubah ke mode 'Sign In' lalu masukkan password Anda.";
+        }
+        msgEl.innerText = errMsg;
+      } finally {
+        btn.disabled = false;
+        refreshAuthUi();
+      }
+    }
+
+    function doLogout() {
+      if (auth) auth.signOut();
+    }
+
+    if (auth) {
+      auth.onAuthStateChanged(async function(user) {
+        if (!user) {
+          currentUser = null;
+          document.getElementById("studioAuthCard").classList.remove("hidden");
+          document.getElementById("studioWorkspace").classList.add("hidden");
+          return;
+        }
+
+        document.getElementById("studioAuthCard").classList.add("hidden");
+        document.getElementById("studioWorkspace").classList.remove("hidden");
+
+        var snap = await db.collection("users").doc(user.uid).get();
+        var isAdmin = (user.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase();
+
+        if (snap.exists) {
+          currentUser = Object.assign({ uid: user.uid }, snap.data());
+          if (isAdmin && (currentUser.status !== "approved" || currentUser.role !== "fg")) {
+            currentUser.status = "approved";
+            currentUser.role = "fg";
+            await db.collection("users").doc(user.uid).set({ status: "approved", role: "fg" }, { merge: true });
+          }
+          if (currentUser.wa && currentUser.wa.indexOf("0") === 0) {
+            currentUser.wa = formatWa(currentUser.wa);
+            await db.collection("users").doc(user.uid).set({ wa: currentUser.wa }, { merge: true });
+          }
+        } else {
+          currentUser = {
+            uid: user.uid,
+            role: isAdmin ? "fg" : "rider",
+            brand: isAdmin ? "MORNING SHOOT" : user.email.split("@")[0],
+            email: user.email,
+            wa: "",
+            ig: "",
+            bio: "",
+            linkTitle: "",
+            linkUrl: "",
+            avatar: "",
+            status: "approved"
+          };
+          await db.collection("users").doc(user.uid).set(currentUser);
+        }
+
+        document.getElementById("studioUserName").innerText = currentUser.brand || currentUser.email;
+        document.getElementById("studioUserAvatar").src = currentUser.avatar || "app-icon.png";
+
+        var isRider = currentUser.role === "rider" && !isAdmin;
+        var isApprovedFg = (currentUser.role === "fg" && currentUser.status === "approved") || isAdmin;
+
+        document.getElementById("studioUserBadge").innerText = isAdmin ? "ADMIN" : (isRider ? "RIDERS" : (isApprovedFg ? "VERIFIED FG" : "PENDING"));
+
+        document.getElementById("riderDashboardPane").classList.toggle("hidden", !isRider);
+        document.getElementById("pendingFgPane").classList.toggle("hidden", isRider || isApprovedFg);
+        document.getElementById("fgWorkspacePane").classList.toggle("hidden", !isApprovedFg);
+        document.getElementById("stMenuAdmin").classList.toggle("hidden", !isAdmin);
+
+        if (isApprovedFg) {
+          loadProfileFormFields();
+          await loadAllGalleryData();
+          switchStudioView("collections");
+        }
+      });
+    }
+
+    async function createCollectionSubmit() {
+      var title = document.getElementById("colTitleInput").value.trim();
+      var dateVal = document.getElementById("colDateInput").value;
+      var price = Number(document.getElementById("colPriceInput").value || 20000);
+      var firstSet = document.getElementById("colFirstSetInput").value.trim() || "Sesi Utama";
+
+      if (!title || !dateVal) return alert("Judul koleksi dan tanggal wajib diisi.");
+      if (price < 20000) return alert("Harga tebus foto minimal Rp 20.000 per foto.");
+
+      try {
+        var docRef = await db.collection("albums").add({
+          fgUid: currentUser.uid,
+          fgBrand: currentUser.brand,
+          fgWa: currentUser.wa,
+          title: title,
+          date: dateVal,
+          price: price,
+          setsOrder: [firstSet],
+          coverPhoto: "",
+          createdAt: Date.now()
+        });
+
+        closeNewCollectionModal();
+        document.getElementById("colTitleInput").value = "";
+        await loadAllGalleryData();
+        openCollectionEditor(docRef.id, firstSet);
+      } catch (err) {
+        alert("Gagal membuat koleksi: " + err.message);
+      }
+    }
+
+    function renderMyCollections() {
+      if (!currentUser) return;
+      var mine = collectionsData.filter(function(c) { return c.fgUid === currentUser.uid; });
+      var grid = document.getElementById("myCollectionsGrid");
+
+      if (mine.length === 0) {
+        grid.innerHTML = '<div class="px-empty">Belum ada Collection. Klik <strong>+ New Collection</strong> untuk mulai mengunggah foto.</div>';
+        return;
+      }
+
+      grid.innerHTML = mine.map(function(c) {
+        var colSets = setsData.filter(function(s) { return s.albumId === c.id; });
+        var totalPhotos = colSets.reduce(function(acc, s) { return acc + (s.photos ? s.photos.length : 0); }, 0);
+        return '<div class="px-col-card" onclick="openCollectionEditor('' + c.id + '')">' +
+          '<div class="px-col-cover">' +
+          (c.coverPhoto ? '<img src="' + c.coverPhoto + '" alt="' + c.title + '">' : '<div class="px-col-placeholder">NO COVER PHOTO YET</div>') +
+          '</div>' +
+          '<div class="px-col-meta-top"><span>' + c.date + '</span><span>' + totalPhotos + ' PHOTOS</span></div>' +
+          '<div class="px-col-title">' + c.title + '</div>' +
+          '</div>';
+      }).join("");
+    }
+
+    function openCollectionEditor(colId, preselectSet) {
+      editingColId = colId;
+      var col = collectionsData.find(function(c) { return c.id === colId; });
+      if (!col) return;
+
+      var setsList = getOrderedSetNames(col);
+      editingSetName = preselectSet || setsList[0] || "Sesi Utama";
+
+      document.getElementById("editorCollectionTitle").innerText = col.title;
+      switchStudioView("editor");
+      renderEditorSidebarAndGrid();
+    }
+
+    function getOrderedSetNames(col) {
+      var fromDoc = Array.isArray(col.setsOrder) ? col.setsOrder.slice() : [];
+      var fromChunks = setsData.filter(function(s) { return s.albumId === col.id; }).map(function(s) { return s.baseSetName || s.setName; });
+      fromChunks.forEach(function(name) {
+        if (name && fromDoc.indexOf(name) === -1) fromDoc.push(name);
+      });
+      return fromDoc.length > 0 ? fromDoc : ["Sesi Utama"];
+    }
+
+    async function promptAddNewSet() {
+      var newName = prompt("Masukkan nama Set / Sesi Jam baru (contoh: Sesi 08.00 - 09.00 WIB):");
+      if (!newName || !newName.trim()) return;
+
+      var cleanName = newName.trim();
+      var col = collectionsData.find(function(c) { return c.id === editingColId; });
+      var updatedSets = getOrderedSetNames(col);
+      if (updatedSets.indexOf(cleanName) === -1) {
+        updatedSets.push(cleanName);
+        await db.collection("albums").doc(editingColId).update({ setsOrder: updatedSets });
+        col.setsOrder = updatedSets;
+      }
+      editingSetName = cleanName;
+      renderEditorSidebarAndGrid();
+    }
+
+    function selectEditorSet(setName) {
+      editingSetName = setName;
+      renderEditorSidebarAndGrid();
+    }
+
+    function renderEditorSidebarAndGrid() {
+      var col = collectionsData.find(function(c) { return c.id === editingColId; });
+      var setNames = getOrderedSetNames(col);
+
+      document.getElementById("editorSetsList").innerHTML = setNames.map(function(name) {
+        var count = getPhotosForSet(editingColId, name).length;
+        var safeName = name.replace(/'/g, "\'");
+        return '<div class="px-set-item ' + (name === editingSetName ? 'active' : '') + '" onclick="selectEditorSet('' + safeName + '')">' +
+          '<span>' + name + '</span><span class="px-muted">' + count + '</span></div>';
+      }).join("");
+
+      document.getElementById("editorActiveSetLabel").innerText = "Active Set: " + editingSetName;
+
+      var photos = getPhotosForSet(editingColId, editingSetName);
+      var grid = document.getElementById("editorPhotosGrid");
+
+      if (photos.length === 0) {
+        grid.innerHTML = '<div class="px-empty">Set ini masih kosong. Tap <strong>+ Add Photos</strong> di kanan atas untuk memilih banyak foto dari galeri HP (tanpa watermark tambahan dari web).</div>';
+        return;
+      }
+
+      grid.innerHTML = photos.map(function(p) {
+        return '<div class="px-ed-photo">' +
+          '<img src="' + p.url + '" alt="' + p.name + '">' +
+          '<div class="px-ed-photo-bar">' +
+          '<button type="button" onclick="setCollectionCover('' + p.chunkId + '', ' + p.indexInChunk + ')">Set Cover</button>' +
+          '<button type="button" style="color:#dc2626;" onclick="removeSinglePhoto('' + p.chunkId + '', ' + p.indexInChunk + ')">Hapus</button>' +
+          '</div></div>';
+      }).join("");
+    }
+
+    function getPhotosForSet(colId, setName) {
+      var chunks = setsData.filter(function(s) { return s.albumId === colId && (s.baseSetName || s.setName) === setName; });
+      var result = [];
+      chunks.forEach(function(ch) {
+        (ch.photos || []).forEach(function(p, idx) {
+          result.push(Object.assign({}, p, { chunkId: ch.id, indexInChunk: idx }));
+        });
+      });
+      return result;
+    }
+
+    function processImageClean(file, maxW, quality) {
+      maxW = maxW || 1000;
+      quality = quality || 0.72;
+      return new Promise(function(resolve, reject) {
+        var reader = new FileReader();
+        reader.onload = function(e) {
+          var img = new Image();
+          img.onload = function() {
+            var w = img.width;
+            var h = img.height;
+            if (w > maxW) {
+              h = Math.round((h * maxW) / w);
+              w = maxW;
+            }
+            var canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            var ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+
+            var sample = ctx.getImageData(Math.floor(w * 0.25), Math.floor(h * 0.25), Math.floor(w * 0.5), Math.floor(h * 0.5)).data;
+            var r = 0, g = 0, b = 0, n = 0;
+            for (var i = 0; i < sample.length; i += 40) {
+              r += sample[i]; g += sample[i + 1]; b += sample[i + 2]; n++;
+            }
+            r = Math.round(r / n); g = Math.round(g / n); b = Math.round(b / n);
+            var color = "Hitam Gelap";
+            if (r > 180 && g > 180 && b > 180) color = "Putih Silver";
+            else if (r > 150 && g < 90 && b < 90) color = "Merah";
+            else if (b > 140 && r < 100) color = "Biru";
+            else if (g > 140 && r < 110) color = "Hijau";
+            else if (r > 180 && g > 140 && b < 90) color = "Kuning Oranye";
+
+            var cleanFileName = file.name.replace(/\.[^/.]+$/, "").replace(/[_-]/g, " ");
+            resolve({
+              url: canvas.toDataURL("image/jpeg", quality),
+              aiTags: color + " " + cleanFileName
+            });
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleBatchPhotoUpload(event) {
+      var files = event.target.files;
+      if (!files || files.length === 0 || !editingColId) return;
+
+      var statusBox = document.getElementById("editorUploadStatus");
+      statusBox.classList.remove("hidden");
+
+      try {
+        var batch = [];
+        var batchBytes = 0;
+        var firstPhotoUrl = "";
+
+        for (var i = 0; i < files.length; i++) {
+          statusBox.innerText = "Uploading " + (i + 1) + " of " + files.length + ' photos to "' + editingSetName + '"...';
+          var processed = await processImageClean(files[i], 1000, 0.72);
+          if (!firstPhotoUrl) firstPhotoUrl = processed.url;
+
+          var item = {
+            name: files[i].name,
+            url: processed.url,
+            aiTags: processed.aiTags
+          };
+
+          var size = JSON.stringify(item).length;
+          if (batchBytes + size > 650000 && batch.length > 0) {
+            await db.collection("album_sets").add({
+              albumId: editingColId,
+              fgUid: currentUser.uid,
+              baseSetName: editingSetName,
+              setName: editingSetName,
+              photos: batch,
+              createdAt: Date.now() + i
+            });
+            batch = [];
+            batchBytes = 0;
+          }
+          batch.push(item);
+          batchBytes += size;
+        }
+
+        if (batch.length > 0) {
+          await db.collection("album_sets").add({
+            albumId: editingColId,
+            fgUid: currentUser.uid,
+            baseSetName: editingSetName,
+            setName: editingSetName,
+            photos: batch,
+            createdAt: Date.now() + files.length
+          });
+        }
+
+        var col = collectionsData.find(function(c) { return c.id === editingColId; });
+        if (col && !col.coverPhoto && firstPhotoUrl) {
+          await db.collection("albums").doc(editingColId).update({ coverPhoto: firstPhotoUrl });
+        }
+
+        event.target.value = "";
+        await loadAllGalleryData();
+        renderEditorSidebarAndGrid();
+      } catch (err) {
+        alert("Upload gagal: " + err.message);
+      } finally {
+        statusBox.classList.add("hidden");
+      }
+    }
+
+    async function setCollectionCover(chunkId, idx) {
+      var chunk = setsData.find(function(s) { return s.id === chunkId; });
+      if (!chunk || !chunk.photos[idx]) return;
+      var url = chunk.photos[idx].url;
+      await db.collection("albums").doc(editingColId).update({ coverPhoto: url });
+      var col = collectionsData.find(function(c) { return c.id === editingColId; });
+      if (col) col.coverPhoto = url;
+      alert("Sampul utama (Cover) Collection berhasil diperbarui!");
+    }
+
+    async function removeSinglePhoto(chunkId, idx) {
+      if (!confirm("Hapus foto ini?")) return;
+      var chunk = setsData.find(function(s) { return s.id === chunkId; });
+      if (!chunk) return;
+      var updated = chunk.photos.slice();
+      updated.splice(idx, 1);
+      if (updated.length === 0) {
+        await db.collection("album_sets").doc(chunkId).delete();
+      } else {
+        await db.collection("album_sets").doc(chunkId).update({ photos: updated });
+      }
+      await loadAllGalleryData();
+      renderEditorSidebarAndGrid();
+    }
+
+    async function deleteCurrentCollection() {
+      if (!confirm("Hapus seluruh Collection ini beserta semua Set dan fotonya?")) return;
+      var related = setsData.filter(function(s) { return s.albumId === editingColId; });
+      for (var i = 0; i < related.length; i++) {
+        await db.collection("album_sets").doc(related[i].id).delete();
+      }
+      await db.collection("albums").doc(editingColId).delete();
+      await loadAllGalleryData();
+      switchStudioView("collections");
+    }
+
+    async function loadAllGalleryData() {
+      if (!db) return;
+      try {
+        var results = await Promise.all([
+          db.collection("users").get(),
+          db.collection("albums").orderBy("createdAt", "desc").get(),
+          db.collection("album_sets").orderBy("createdAt", "asc").get()
+        ]);
+
+        usersDirectory = {};
+        results[0].forEach(function(d) { usersDirectory[d.id] = Object.assign({ uid: d.id }, d.data()); });
+
+        collectionsData = [];
+        results[1].forEach(function(d) { collectionsData.push(Object.assign({ id: d.id }, d.data())); });
+
+        setsData = [];
+        results[2].forEach(function(d) { setsData.push(Object.assign({ id: d.id }, d.data())); });
+
+        renderPublicGalleries();
+      } catch (e) {
+        document.getElementById("publicCollectionsGrid").innerHTML = '<div class="px-empty">Belum ada koleksi galeri yang dipublikasikan.</div>';
+      }
+    }
+
+    function renderPublicGalleries() {
+      var q = (document.getElementById("globalSearchInput").value || "").trim().toLowerCase();
+      var grid = document.getElementById("publicCollectionsGrid");
+
+      var filtered = collectionsData.filter(function(col) {
+        if (!q) return true;
+        var metaHit = (col.title || "").toLowerCase().indexOf(q) !== -1 ||
+          (col.date || "").toLowerCase().indexOf(q) !== -1 ||
+          (col.fgBrand || "").toLowerCase().indexOf(q) !== -1;
+        if (metaHit) return true;
+
+        var colSets = setsData.filter(function(s) { return s.albumId === col.id; });
+        return colSets.some(function(s) {
+          return (s.photos || []).some(function(p) { return (p.aiTags || "").toLowerCase().indexOf(q) !== -1; });
+        });
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '<div class="px-empty">Belum ada koleksi galeri yang tersedia.</div>';
+        return;
+      }
+
+      grid.innerHTML = filtered.map(function(col) {
+        var fg = usersDirectory[col.fgUid] || {};
+        var colSets = setsData.filter(function(s) { return s.albumId === col.id; });
+        var total = colSets.reduce(function(sum, s) { return sum + (s.photos ? s.photos.length : 0); }, 0);
+
+        return '<div class="px-col-card" onclick="openClientReader('' + col.id + '')">' +
+          '<div class="px-col-cover">' +
+          (col.coverPhoto ? '<img src="' + col.coverPhoto + '" alt="' + col.title + '">' : '<div class="px-col-placeholder">' + col.title + '</div>') +
+          '</div>' +
+          '<div class="px-col-meta-top"><span>' + (fg.brand || col.fgBrand) + '</span><span>' + col.date + ' &bull; ' + total + ' PHOTOS</span></div>' +
+          '<div class="px-col-title">' + col.title + '</div>' +
+          '</div>';
+      }).join("");
+    }
+
+    function openClientReader(colId) {
+      activeReaderColId = colId;
+      favoritesList = [];
+      updateFavBadge();
+
+      var col = collectionsData.find(function(c) { return c.id === colId; });
+      if (!col) return;
+
+      var fg = usersDirectory[col.fgUid] || {};
+      var setNames = getOrderedSetNames(col);
+      activeReaderSetName = setNames[0] || "Sesi Utama";
+
+      document.getElementById("view-galleries").classList.add("hidden");
+      document.getElementById("view-client-reader").classList.remove("hidden");
+
+      var hero = document.getElementById("readerHeroCover");
+      hero.style.backgroundImage = col.coverPhoto ? "url('" + col.coverPhoto + "')" : "none";
+
+      document.getElementById("readerFgLabel").innerText = fg.brand || col.fgBrand;
+      document.getElementById("readerAlbumTitle").innerText = col.title;
+      document.getElementById("readerAlbumDate").innerText = col.date + " • HD FILE RP " + Number(col.price || 20000).toLocaleString("id-ID");
+
+      renderReaderSetsBar(setNames);
+      renderReaderPhotos();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderReaderSetsBar(setNames) {
+      document.getElementById("readerSetsBar").innerHTML = setNames.map(function(name) {
+        var safe = name.replace(/'/g, "\'");
+        return '<button type="button" class="px-set-tab ' + (name === activeReaderSetName ? 'active' : '') + '" onclick="switchReaderSet('' + safe + '')">' + name + '</button>';
+      }).join("");
+    }
+
+    function switchReaderSet(setName) {
+      activeReaderSetName = setName;
+      var col = collectionsData.find(function(c) { return c.id === activeReaderColId; });
+      renderReaderSetsBar(getOrderedSetNames(col));
+      renderReaderPhotos();
+    }
+
+    function renderReaderPhotos() {
+      var col = collectionsData.find(function(c) { return c.id === activeReaderColId; });
+      if (!col) return;
+
+      var fg = usersDirectory[col.fgUid] || {};
+      var waNum = formatWa(fg.wa || col.fgWa);
+      var filterQ = (document.getElementById("readerFilterInput").value || "").trim().toLowerCase();
+
+      var photos = getPhotosForSet(activeReaderColId, activeReaderSetName);
+      if (filterQ) {
+        photos = photos.filter(function(p) {
+          return (p.aiTags || "").toLowerCase().indexOf(filterQ) !== -1 || (p.name || "").toLowerCase().indexOf(filterQ) !== -1;
+        });
+      }
+
+      var grid = document.getElementById("readerPhotosGrid");
+      if (photos.length === 0) {
+        grid.innerHTML = '<div class="px-empty">Tidak ada foto pada sesi jam ini.</div>';
+        return;
+      }
+
+      grid.innerHTML = photos.map(function(p) {
+        var isLiked = favoritesList.some(function(f) { return f.name === p.name && f.set === activeReaderSetName; });
+        var waText = encodeURIComponent("Halo " + (fg.brand || col.fgBrand) + ', saya mau tebus foto Full HD dari "' + col.title + '" (' + activeReaderSetName + ") — File: " + p.name);
+        var waUrl = "https://wa.me/" + waNum + "?text=" + waText;
+        var safeFile = p.name.replace(/'/g, "\'");
+
+        return '<div class="px-photo-card">' +
+          '<img src="' + p.url + '" alt="' + p.name + '" onclick="openPxLightbox('' + p.url + '', '' + safeFile + '', '' + waUrl + '')">' +
+          '<div class="px-photo-overlay-actions">' +
+          '<button type="button" class="px-icon-circle ' + (isLiked ? 'liked' : '') + '" onclick="togglePhotoFavorite('' + safeFile + '')">' + (isLiked ? '♥' : '♡') + '</button>' +
+          '</div>' +
+          '<div class="px-photo-caption"><span class="px-photo-name">' + p.name + '</span><a href="' + waUrl + '" target="_blank" class="px-photo-wa-link">Order HD</a></div>' +
+          '</div>';
+      }).join("");
+    }
+
+    function togglePhotoFavorite(fileName) {
+      var idx = favoritesList.findIndex(function(f) { return f.name === fileName && f.set === activeReaderSetName; });
+      if (idx >= 0) favoritesList.splice(idx, 1);
+      else favoritesList.push({ name: fileName, set: activeReaderSetName });
+      updateFavBadge();
+      renderReaderPhotos();
+    }
+
+    function updateFavBadge() {
+      document.getElementById("favCountBadge").innerText = favoritesList.length;
+    }
+
+    function openFavoritesModal() {
+      var col = collectionsData.find(function(c) { return c.id === activeReaderColId; });
+      var fg = usersDirectory[col.fgUid] || {};
+      var waNum = formatWa(fg.wa || col.fgWa);
+      var listEl = document.getElementById("favoritesListContainer");
+
+      if (favoritesList.length === 0) {
+        listEl.innerHTML = '<p class="px-muted" style="padding:16px 0;">Belum ada foto yang ditandai ikon hati (♡).</p>';
+        document.getElementById("btnSendAllFavWa").href = "https://wa.me/" + waNum;
+      } else {
+        var totalRp = favoritesList.length * Number(col.price || 20000);
+        listEl.innerHTML = favoritesList.map(function(f, i) {
+          return '<div class="px-fav-row"><span><strong>' + (i + 1) + '. ' + f.name + '</strong> (' + f.set + ')</span>' +
+            '<button type="button" style="border:none; background:transparent; color:#dc2626; cursor:pointer;" onclick="removeFavItem(' + i + ')">Hapus</button></div>';
+        }).join("") + '<p style="margin-top:12px; font-weight:700; font-size:13px;">Estimasi Total (' + favoritesList.length + ' foto): Rp ' + totalRp.toLocaleString("id-ID") + '</p>';
+
+        var lines = favoritesList.map(function(f, i) { return (i + 1) + ". " + f.name + " [" + f.set + "]"; }).join("
+");
+        var msg = encodeURIComponent("Halo " + (fg.brand || col.fgBrand) + ", saya mau tebus " + favoritesList.length + ' foto Full HD dari "' + col.title + '":
+
+' + lines);
+        document.getElementById("btnSendAllFavWa").href = "https://wa.me/" + waNum + "?text=" + msg;
+      }
+
+      document.getElementById("favoritesModal").classList.remove("hidden");
+    }
+
+    function removeFavItem(index) {
+      favoritesList.splice(index, 1);
+      updateFavBadge();
+      renderReaderPhotos();
+      openFavoritesModal();
+    }
+
+    function openPxLightbox(url, caption, waUrl) {
+      document.getElementById("pxLbImg").src = url;
+      document.getElementById("pxLbCaption").innerText = caption;
+      document.getElementById("pxLbOrderBtn").href = waUrl;
+      document.getElementById("pxLightbox").classList.remove("hidden");
+    }
+
+    async function renderPhotographersPage() {
+      if (Object.keys(usersDirectory).length === 0) await loadAllGalleryData();
+      var list = Object.values(usersDirectory).filter(function(u) { return u.role === "fg" && u.status === "approved"; });
+      var grid = document.getElementById("photographersListGrid");
+
+      if (list.length === 0) {
+        grid.innerHTML = '<div class="px-empty">Belum ada fotografer terverifikasi.</div>';
+        return;
+      }
+
+      grid.innerHTML = list.map(function(fg) {
+        var wa = formatWa(fg.wa);
+        var ig = (fg.ig || "").replace("@", "").trim();
+        return '<div class="px-fg-box">' +
+          '<img src="' + (fg.avatar || 'app-icon.png') + '" alt="' + fg.brand + '">' +
+          '<h3>' + fg.brand + '</h3>' +
+          '<p class="px-fg-bio">' + (fg.bio || "Fotografer Otomotif Indonesia.") + '</p>' +
+          '<div class="px-fg-actions">' +
+          '<button type="button" class="px-tag-btn" onclick="filterGalleryByFg('' + fg.brand + '')">Collections</button>' +
+          (wa ? '<a href="https://wa.me/' + wa + '" target="_blank" class="px-tag-btn">WhatsApp</a>' : '') +
+          (ig ? '<a href="https://instagram.com/' + ig + '" target="_blank" class="px-tag-btn">Instagram</a>' : '') +
+          (fg.linkUrl ? '<a href="' + fg.linkUrl + '" target="_blank" class="px-tag-btn">' + (fg.linkTitle || "Link") + '</a>' : '') +
+          '</div></div>';
+      }).join("");
+    }
+
+    function filterGalleryByFg(brand) {
+      navTo("galleries");
+      document.getElementById("globalSearchInput").value = brand;
+      renderPublicGalleries();
+    }
+
+    function loadProfileFormFields() {
+      if (!currentUser) return;
+      document.getElementById("profAvatarPreview").src = currentUser.avatar || "app-icon.png";
+      document.getElementById("profBrand").value = currentUser.brand || "";
+      document.getElementById("profWa").value = currentUser.wa || "";
+      document.getElementById("profIg").value = currentUser.ig || "";
+      document.getElementById("profBio").value = currentUser.bio || "";
+      document.getElementById("profLinkTitle").value = currentUser.linkTitle || "";
+      document.getElementById("profLinkUrl").value = currentUser.linkUrl || "";
+    }
+
+    async function handleAvatarSelect(e) {
+      var file = e.target.files[0];
+      if (!file) return;
+      var res = await processImageClean(file, 320, 0.78);
+      newAvatarDataUrl = res.url;
+      document.getElementById("profAvatarPreview").src = res.url;
+    }
+
+    async function saveStudioProfile() {
+      if (!currentUser) return;
+      var data = {
+        brand: document.getElementById("profBrand").value.trim() || currentUser.brand,
+        wa: formatWa(document.getElementById("profWa").value),
+        ig: document.getElementById("profIg").value.trim().replace("@", ""),
+        bio: document.getElementById("profBio").value.trim(),
+        linkTitle: document.getElementById("profLinkTitle").value.trim(),
+        linkUrl: document.getElementById("profLinkUrl").value.trim()
+      };
+      if (newAvatarDataUrl) data.avatar = newAvatarDataUrl;
+
+      await db.collection("users").doc(currentUser.uid).set(data, { merge: true });
+      currentUser = Object.assign({}, currentUser, data);
+      document.getElementById("studioUserName").innerText = currentUser.brand;
+      if (currentUser.avatar) document.getElementById("studioUserAvatar").src = currentUser.avatar;
+      alert("Profil berhasil disimpan!");
+    }
+
+    async function renderAdminFgList() {
+      var box = document.getElementById("adminFgList");
+      var snap = await db.collection("users").get();
+      var html = "";
+
+      snap.forEach(function(d) {
+        var u = d.data();
+        if ((u.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase()) return;
+        if (u.role !== "fg") return;
+
+        html += '<div class="px-admin-row">' +
+          '<div><strong>' + u.brand + '</strong> <span class="px-status-tag">' + (u.status || "pending").toUpperCase() + '</span>' +
+          '<div class="px-muted" style="font-size:12px;">' + u.email + ' &bull; WA: ' + (u.wa || "-") + '</div></div>' +
+          '<div style="display:flex; gap:6px;">' +
+          '<button type="button" class="px-btn-dark px-btn-sm" onclick="setFgApproval('' + d.id + '', 'approved')">Approve</button>' +
+          '<button type="button" class="px-btn-outline" onclick="setFgApproval('' + d.id + '', 'pending')">Suspend</button>' +
+          '<button type="button" class="px-btn-outline" style="color:#dc2626;" onclick="deleteFgAccount('' + d.id + '')">Delete</button>' +
+          '</div></div>';
+      });
+
+      box.innerHTML = html || '<p class="px-muted">Belum ada fotografer lain yang mendaftar.</p>';
+    }
+
+    async function setFgApproval(uid, status) {
+      await db.collection("users").doc(uid).set({ status: status }, { merge: true });
+      alert("Status akun diperbarui menjadi: " + status.toUpperCase());
+      renderAdminFgList();
+    }
+
+    async function deleteFgAccount(uid) {
+      if (!confirm("Hapus permanen akun fotografer ini?")) return;
+      await db.collection("users").doc(uid).delete();
+      renderAdminFgList();
+    }
+
+    loadAllGalleryData();
+  </script>
 </body>
 </html>
