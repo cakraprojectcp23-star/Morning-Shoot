@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Morning Ride - Katalog Foto Sunmori</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #0b0f19;
+      color: #f1f5f9;
+      padding: 16px 14px 60px 14px;
+      line-height: 1.5;
+    }
+    .container { max-width: 520px; margin: 0 auto; }
+    .header {
+      text-align: center;
+      padding: 22px 16px;
+      background: linear-gradient(145deg, #131b2e, #0f172a);
+      border: 1px solid #1e293b;
+      border-radius: 16px;
+      margin-bottom: 14px;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 99px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+    h1 { font-size: 24px; font-weight: 800; color: #ffffff; }
+    .subtitle { font-size: 13px; color: #94a3b8; margin-top: 2px; }
+    
+    /* Navigasi Tab */
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 12px;
+      border: 1px solid #334155;
+      background: #131b2e;
+      color: #cbd5e1;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #38bdf8;
+      color: #0f172a;
+      border-color: #38bdf8;
+    }
+
+    .card {
+      background-color: #131b2e;
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card h2 {
+      font-size: 15px;
+      color: #38bdf8;
+      margin-bottom: 12px;
+      border-bottom: 1px solid #1e293b;
+      padding-bottom: 8px;
+    }
+
+    /* Form Elements */
+    label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; margin-top: 10px; }
+    input, textarea {
+      width: 100%;
+      padding: 11px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 14px;
+    }
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+      margin-top: 12px;
+    }
+    .btn-primary { background: #38bdf8; color: #0f172a; }
+    .btn-success { background: #22c55e; color: #ffffff; }
+    .btn-danger { background: #ef4444; color: #ffffff; }
+    .btn-outline { background: transparent; border: 1px solid #475569; color: #cbd5e1; }
+
+    /* Kartu Katalog Foto */
+    .post-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .post-fg { font-size: 12px; color: #38bdf8; font-weight: 700; text-transform: uppercase; }
+    .post-title { font-size: 16px; font-weight: 800; color: #ffffff; margin: 4px 0; }
+    .post-price { font-size: 13px; color: #cbd5e1; background: #0f172a; padding: 8px; border-radius: 6px; margin: 8px 0; white-space: pre-line; }
+    .btn-group { display: flex; gap: 8px; margin-top: 10px; }
+    .btn-group a { flex: 1; margin-top: 0; font-size: 13px; padding: 10px 8px; }
+
+    /* Status Badge */
+    .status-pending { background: #f59e0b; color: #000; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+    .status-approved { background: #22c55e; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+
+    .hidden { display: none; }
+    .footer { text-align: center; font-size: 12px; color: #64748b; margin-top: 24px; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- HEADER -->
+  <div class="header">
+    <span class="badge">Sunmori Photo Platform</span>
+    <h1>MORNING RIDE</h1>
+    <p class="subtitle">Katalog Foto HD &bull; Komunitas Fotografer Sunmori</p>
+  </div>
+
+  <!-- MENU NAVIGASI -->
+  <div class="nav-tabs">
+    <button id="tabCatalogBtn" class="tab-btn active" onclick="switchTab('catalog')">📸 Katalog Foto</button>
+    <button id="tabFgBtn" class="tab-btn" onclick="switchTab('fg')">🔐 Area FG / Admin</button>
+  </div>
+
+  <!-- HALAMAN 1: KATALOG FOTO PUBLIK -->
+  <div id="catalogSection">
+    <div class="card">
+      <h2>Pilih Sesi Sunmori & Fotografer</h2>
+      <div id="postsList">
+        <p style="color:#94a3b8; font-size:13px;">Memuat katalog foto...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- HALAMAN 2: AREA LOGIN / REGISTER / DASHBOARD FG & ADMIN -->
+  <div id="fgSection" class="hidden">
+    
+    <!-- FORM LOGIN & DAFTAR (Jika belum login) -->
+    <div id="authBox" class="card">
+      <h2 id="authTitle">Login Fotografer (FG)</h2>
+      
+      <div id="registerFields" class="hidden">
+        <label>Nama Brand / Fotografer</label>
+        <input type="text" id="regBrand" placeholder="Contoh: Cakra Motoshoot">
+        
+        <label>Nomor WhatsApp (Awali 62)</label>
+        <input type="number" id="regWa" placeholder="Contoh: 6281234567890">
+      </div>
+
+      <label>Email</label>
+      <input type="email" id="authEmail" placeholder="email@gmail.com">
+
+      <label>Password (Minimal 6 karakter)</label>
+      <input type="password" id="authPass" placeholder="******">
+
+      <button id="btnSubmitAuth" class="btn btn-primary" onclick="handleAuth()">Masuk (Login)</button>
+      <button id="btnToggleAuth" class="btn btn-outline" onclick="toggleAuthMode()">Belum punya akun? Daftar FG Baru</button>
+    </div>
+
+    <!-- DASHBOARD SETELAH LOGIN -->
+    <div id="dashboardBox" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <h2 style="border:none; margin:0; padding:0;" id="dashBrandName">Nama Brand</h2>
+            <span id="dashStatusBadge" class="status-pending">Pending</span>
+          </div>
+          <button class="btn btn-outline" style="width:auto; margin:0; padding:6px 12px; font-size:12px;" onclick="logoutUser()">Keluar</button>
+        </div>
+        <p id="pendingNotice" class="hidden" style="margin-top:12px; font-size:13px; color:#fbbf24; background:#451a03; padding:10px; border-radius:8px;">
+          ⏳ Akun Anda sedang menunggu persetujuan Admin (Cakra Hikari). Setelah disetujui, form upload link Google Drive akan muncul di sini.
+        </p>
+      </div>
+
+      <!-- FORM UPLOAD LINK DRIVE (Hanya muncul jika status APPROVED) -->
+      <div id="uploadPostBox" class="card hidden">
+        <h2>+ Posting Link Foto Sunmori</h2>
+        <label>Tanggal & Lokasi Sunmori</label>
+        <input type="text" id="postTitle" placeholder="Contoh: 28 Des 2026 - Lembang (07.00 - 09.00)">
+
+        <label>Link Folder Google Drive Preview</label>
+        <input type="url" id="postDrive" placeholder="https://google.com...">
+
+        <label>Daftar Harga Paket Foto</label>
+        <textarea id="postPrice" rows="3" placeholder="1 Foto HD: Rp 15.000&#10;3 Foto HD: Rp 40.000"></textarea>
+
+        <button class="btn btn-success" onclick="publishPost()">Tayangkan ke Katalog</button>
+      </div>
+
+      <!-- PANEL SUPER ADMIN (Hanya muncul untuk Email Admin Utama) -->
+      <div id="adminPanelBox" class="card hidden" style="border-color:#38bdf8;">
+        <h2>👑 Panel Persetujuan Admin (Cakra Hikari)</h2>
+        <p style="font-size:12px; color:#94a3b8; margin-bottom:10px;">Setujui (Approve) akun FG agar mereka bisa memposting link foto.</p>
+        <div id="fgUsersList">Memuat daftar FG...</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    &copy; 2026 <strong>Morning Ride</strong>. Website by <strong>Cakra Hikari</strong>.
+  </div>
+</div>
+
+<!-- SCRIPT FIREBASE & LOGIKA APLIKASI -->
+<script type="module">
+  import { initializeApp } from "https://gstatic.com";
+  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://gstatic.com";
+  import { getFirestore, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, collection, query, orderBy } from "https://gstatic.com";
+
+  // =========================================================================
+  const ADMIN_EMAIL = "cakraproject.cp23@gmail.com";
+  // =========================================================================
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyBVYeguykcoqEyePluCzjbMxqxJkoLAuMk",
+    authDomain: "morning-shoot.firebaseapp.com",
+    projectId: "morning-shoot",
+    storageBucket: "morning-shoot.firebasestorage.app",
+    messagingSenderId: "725711689904",
+    appId: "1:725711689904:web:3728658bbfc9542d414375",
+    measurementId: "G-9BFXZSTTMB"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  let isRegisterMode = false;
+  let currentUserData = null;
+
+  // Navigasi Tab
+  window.switchTab = (tab) => {
+    document.getElementById('catalogSection').classList.toggle('hidden', tab !== 'catalog');
+    document.getElementById('fgSection').classList.toggle('hidden', tab !== 'fg');
+    document.getElementById('tabCatalogBtn').classList.toggle('active', tab === 'catalog');
+    document.getElementById('tabFgBtn').classList.toggle('active', tab === 'fg');
+  };
+
+  // Toggle Login / Daftar
+  window.toggleAuthMode = () => {
+    isRegisterMode = !isRegisterMode;
+    document.getElementById('registerFields').classList.toggle('hidden', !isRegisterMode);
+    document.getElementById('authTitle').innerText = isRegisterMode ? "Daftar Fotografer (FG) Baru" : "Login Fotografer (FG)";
