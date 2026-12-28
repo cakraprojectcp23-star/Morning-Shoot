@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="racing">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MORNING SHOOT - Katalog Foto Sunmori & Komunitas</title>
+  <link rel="icon" type="image/png" href="app-icon.png">
+  <link rel="apple-touch-icon" href="app-icon.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- TOPBAR & THEME SWITCHER -->
+  <header class="topbar">
+    <div class="brand-mini">
+      <img src="app-icon.png" alt="Logo Morning Shoot" class="mini-logo" onerror="this.style.display='none'">
+      <div>
+        <span class="mini-title">MORNING SHOOT</span>
+        <span class="mini-sub">By Cakra Hikari</span>
+      </div>
+    </div>
+    <div class="theme-switcher">
+      <button type="button" class="theme-btn active" data-set-theme="racing" onclick="setTheme('racing')">Sport</button>
+      <button type="button" class="theme-btn" data-set-theme="dark" onclick="setTheme('dark')">Dark</button>
+      <button type="button" class="theme-btn" data-set-theme="light" onclick="setTheme('light')">Light</button>
+    </div>
+  </header>
+
+  <!-- HERO BANNER -->
+  <section class="hero-banner">
+    <img src="banner-logo.png" alt="MORNING SHOOT Banner" class="banner-img" onerror="this.style.display='none'; document.getElementById('fallbackTitle').classList.remove('hidden');">
+    <div id="fallbackTitle" class="hidden">
+      <h1>MORNING SHOOT</h1>
+    </div>
+    <p class="hero-desc">Platform Katalog Foto Sunmori &bull; Cari Foto Cepat dengan AI &bull; Tebus Foto HD Resmi</p>
+  </section>
+
+  <!-- MAIN NAVIGATION -->
+  <nav class="main-nav">
+    <button type="button" id="navCatalog" class="nav-btn active" onclick="switchTab('catalog')">📸 Galeri & AI Cari</button>
+    <button type="button" id="navFgList" class="nav-btn" onclick="switchTab('fglist')">👥 Akun FG</button>
+    <button type="button" id="navAccount" class="nav-btn" onclick="switchTab('account')">🔐 Login / Akun</button>
+  </nav>
+
+  <!-- TAB 1: KATALOG & PENCARIAN AI -->
+  <main id="tabCatalog">
+    <div class="card search-card">
+      <div class="card-header">
+        <h2>🔍 Pencarian Foto AI & Sesi</h2>
+        <span class="badge-ai">AI OCR & Color Active</span>
+      </div>
+      <div class="search-grid">
+        <input type="text" id="searchAiInput" placeholder="Cari plat nomor (D 1234), jenis motor (ZX25R), atau warna..." oninput="filterAlbums()">
+        <div class="search-row-2">
+          <input type="text" id="searchDateInput" placeholder="Filter tanggal / lokasi..." oninput="filterAlbums()">
+          <input type="text" id="searchFgInput" placeholder="Filter nama FG..." oninput="filterAlbums()">
+        </div>
+      </div>
+    </div>
+
+    <div id="albumsFeed">
+      <div class="card empty-state">Memuat galeri foto terbaru...</div>
+    </div>
+  </main>
+
+  <!-- TAB 2: DAFTAR AKUN FG & HALAMAN BIO -->
+  <section id="tabFgList" class="hidden">
+    <div class="card">
+      <div class="card-header">
+        <h2>📷 Fotografer Resmi (Approved)</h2>
+      </div>
+      <div id="fgDirectoryList">
+        <p class="muted">Memuat daftar fotografer...</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: LOGIN / REGISTER (RIDERS & FG) & DASHBOARD -->
+  <section id="tabAccount" class="hidden">
+    
+    <!-- FORM AUTH (BELUM LOGIN) -->
+    <div id="authCard" class="card">
+      <div class="role-switch">
+        <button type="button" id="roleRiderBtn" class="role-btn active" onclick="selectRole('rider')">🏍️ Login / Daftar Riders</button>
+        <button type="button" id="roleFgBtn" class="role-btn" onclick="selectRole('fg')">📷 Login / Daftar FG</button>
+      </div>
+
+      <h2 id="authHeading" style="margin-top:14px;">Masuk sebagai Riders</h2>
+      <p id="roleHint" class="muted" style="margin-bottom:12px;">Riders dapat melihat galeri, mencari foto AI, dan langsung order foto HD ke FG.</p>
+
+      <div id="registerExtra" class="hidden">
+        <label id="nameLabel">Nama Panggilan / Rider</label>
+        <input type="text" id="regName" placeholder="Contoh: Raka Sunmori">
+
+        <label>Nomor WhatsApp (Awali 62)</label>
+        <input type="number" id="regWa" placeholder="Contoh: 6281234567890">
+
+        <div id="fgOnlyRegister" class="hidden">
+          <label>Username Instagram (Tanpa @)</label>
+          <input type="text" id="regIg" placeholder="Contoh: morningshoot.id">
+        </div>
+      </div>
+
+      <label>Email</label>
+      <input type="email" id="authEmail" placeholder="email@gmail.com">
+
+      <label>Password (Min. 6 karakter)</label>
+      <input type="password" id="authPass" placeholder="******">
+
+      <button type="button" id="btnAuthSubmit" class="btn btn-primary" onclick="submitAuth()">Masuk Sekarang</button>
+      <button type="button" id="btnAuthToggle" class="btn btn-outline" onclick="toggleRegister()">Belum punya akun? Daftar Baru</button>
+    </div>
+
+    <!-- DASHBOARD SETELAH LOGIN -->
+    <div id="userDashboard" class="hidden">
+      <!-- INFO AKUN -->
+      <div class="card profile-summary">
+        <div class="profile-top">
+          <img id="myAvatar" src="app-icon.png" alt="Avatar" class="avatar-lg">
+          <div class="profile-meta">
+            <h2 id="myDisplayName" style="border:none; padding:0; margin:0;">Nama Akun</h2>
+            <div class="badges-row">
+              <span id="myRoleBadge" class="badge-role">RIDERS</span>
+              <span id="myStatusBadge" class="badge-approved">AKTIF</span>
+            </div>
+            <p id="myEmailText" class="muted" style="font-size:12px; margin-top:4px;"></p>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:12px;">
+          <button type="button" id="btnOpenEditProfile" class="btn btn-outline hidden" onclick="toggleProfileEditor()">⚙️ Edit Profil, Bio & Tautan</button>
+          <button type="button" class="btn btn-danger" onclick="doLogout()">Keluar</button>
+        </div>
+      </div>
+
+      <!-- INFO KHUSUS RIDERS -->
+      <div id="riderInfoBox" class="card hidden">
+        <h2>🏍️ Panel Riders Aktif</h2>
+        <p class="muted">Anda login sebagai <strong>Riders</strong>. Silakan buka tab <strong>Galeri & AI Cari</strong> atau <strong>Akun FG</strong> untuk mencari foto Anda dan melakukan order tebus foto Full HD langsung ke WhatsApp fotografer.</p>
+        <button type="button" class="btn btn-primary" onclick="switchTab('catalog')">Mulai Cari Foto Saya</button>
+      </div>
+
+      <!-- NOTIFIKASI FG PENDING -->
+      <div id="fgPendingBox" class="card warning-box hidden">
+        <h3>⏳ Menunggu Persetujuan Admin</h3>
+        <p>Akun Fotografer Anda sedang ditinjau oleh <strong>Cakra Hikari (Super Admin)</strong>. Fitur upload album foto dan edit profil akan otomatis terbuka setelah disetujui.</p>
+      </div>
+
+      <!-- EDITOR PROFIL, BIO & TAUTAN (KHUSUS FG APPROVED) -->
+      <div id="fgProfileEditor" class="card hidden">
+        <h2>⚙️ Pengaturan Profil, Bio & Tautan FG</h2>
+        <label>Ganti Foto Profil</label>
+        <input type="file" id="editAvatarFile" accept="image/*" onchange="previewNewAvatar(event)">
+        
+        <label>Nama Brand / Fotografer</label>
+        <input type="text" id="editBrand">
+
+        <label>Nomor WhatsApp (Awali 62)</label>
+        <input type="number" id="editWa">
+
+        <label>Username Instagram (Tanpa @)</label>
+        <input type="text" id="editIg">
+
+        <label>Halaman Bio / Deskripsi Spot Liputan</label>
+        <textarea id="editBio" rows="3" placeholder="Contoh: Spesialis foto cornering Lembang & Ciwidey setiap Minggu pagi."></textarea>
+
+        <label>Judul Tautan Tambahan (Opsional)</label>
+        <input type="text" id="editLinkTitle" placeholder="Contoh: Pricelist & Paket Private Shoot">
+
+        <label>URL Tautan Tambahan (Opsional)</label>
+        <input type="url" id="editLinkUrl" placeholder="https://...">
+
+        <button type="button" class="btn btn-success" onclick="saveFgProfile()">Simpan Perubahan Profil</button>
+      </div>
+
+      <!-- FORM UPLOAD ALBUM FOTO LANGSUNG (KHUSUS FG APPROVED) -->
+      <div id="fgUploadBox" class="card hidden">
+        <h2>📤 Upload Album Foto Preview (Langsung ke Web)</h2>
+        <p class="muted" style="margin-bottom:10px;">Upload banyak foto sekaligus bebas. Pastikan foto sudah diberi watermark pribadi sebelum diunggah.</p>
+
+        <label>Judul Sesi / Lokasi Sunmori</label>
+        <input type="text" id="albumTitle" placeholder="Contoh: Sunmori Lembang - Cikole">
+
+        <div class="grid-3">
+          <div>
+            <label>Tanggal Motret</label>
+            <input type="date" id="albumDate">
+          </div>
+          <div>
+            <label>Jam Mulai</label>
+            <input type="time" id="albumStartTime">
+          </div>
+          <div>
+            <label>Jam Selesai</label>
+            <input type="time" id="albumEndTime">
+          </div>
+        </div>
+
+        <label>Harga Tebus Foto Full HD (Minimal Rp 20.000)</label>
+        <input type="number" id="albumPrice" min="20000" value="20000" placeholder="20000">
+
+        <label>Tag Jenis Motor / Warna Dominan di Sesi Ini (Bantu AI)</label>
+        <input type="text" id="albumTags" placeholder="Contoh: ZX25R, Vario, NMAX, Merah, Hitam, Putih">
+
+        <label>Pilih Foto Preview (Bisa Pilih Banyak Foto Sekaligus)</label>
+        <input type="file" id="albumPhotosInput" accept="image/*" multiple>
+
+        <div id="uploadProgressBox" class="progress-box hidden">
+          <p id="uploadStatusText">Menyiapkan unggahan & pemindaian AI...</p>
+          <div class="progress-bar"><div id="uploadProgressFill" class="progress-fill"></div></div>
+        </div>
+
+        <button type="button" id="btnPublishAlbum" class="btn btn-primary" onclick="uploadAlbumPhotos()">🚀 Upload & Tayangkan Album</button>
+      </div>
+
+      <!-- PANEL SUPER ADMIN (KHUSUS cakraproject.cp23@gmail.com) -->
+      <div id="superAdminPanel" class="card admin-panel hidden">
+        <h2>👑 Panel Super Admin (Cakra Hikari)</h2>
+        <p class="muted" style="margin-bottom:10px;">Kelola persetujuan pendaftaran akun Fotografer (FG). Setelah disetujui, FG dapat langsung mengunggah album tanpa persetujuan ulang.</p>
+        <div id="adminFgList">Memuat daftar akun FG...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL LIGHTBOX PREVIEW & ORDER FOTO -->
+  <div id="photoModal" class="modal hidden" onclick="closePhotoModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <button type="button" class="modal-close" onclick="closePhotoModal()">✕</button>
+      <img id="modalImg" src="" alt="Preview Foto">
+      <div class="modal-info">
+        <div class="modal-meta">
+          <span id="modalPhotoCode" class="code-pill">IMG_001</span>
+          <span id="modalAiTags" class="ai-pill">AI: Terdeteksi</span>
+        </div>
+        <h3 id="modalAlbumTitle">Judul Sesi</h3>
+        <p id="modalFgInfo" class="muted">Oleh Fotografer</p>
+        <p id="modalPriceText" class="price-highlight">Harga Tebus HD: Rp 20.000</p>
+        <a id="modalWaBtn" href="#" target="_blank" class="btn btn-success">💬 Tebus Foto HD Ini via WhatsApp</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PROFIL LENGKAP FG -->
+  <div id="fgProfileModal" class="modal hidden" onclick="closeFgModal(event)">
+    <div class="modal-content fg-modal-box" onclick="event.stopPropagation()">
+      <button type="button" class="modal-close" onclick="closeFgModal()">✕</button>
+      <div class="fg-modal-header">
+        <img id="fgModalAvatar" src="app-icon.png" alt="FG Avatar" class="avatar-lg">
+        <h3 id="fgModalName">Nama FG</h3>
+        <p id="fgModalBio" class="fg-bio-text"></p>
+        <div id="fgModalLinks" class="fg-links-row"></div>
+      </div>
+      <h4 style="margin:14px 0 8px 0; font-size:14px; color:var(--accent);">📸 Album Sesi Milik FG Ini</h4>
+      <div id="fgModalAlbums"></div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    &copy; 2026 <strong>MORNING SHOOT</strong> &bull; Created by <strong>Cakra Hikari</strong>
+  </footer>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
