@@ -1,1115 +1,212 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="midnight">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MORNING SHOOT — Photography • Moments • Forever</title>
-    <link rel="icon" type="image/png" href="logo-icon.png">
-    <style>
-        :root {
-            --bg-dark: #070709;
-            --bg-card: #111115;
-            --bg-input: #0b0b0e;
-            --border-color: #27272a;
-            --red-primary: #dc2626;
-            --red-hover: #ef4444;
-            --text-main: #f4f4f5;
-            --text-muted: #a1a1aa;
-            --green-ok: #10b981;
-            --amber-warn: #f59e0b;
-        }
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        }
-        body {
-            background-color: var(--bg-dark);
-            color: var(--text-main);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            line-height: 1.5;
-        }
-        a { color: inherit; text-decoration: none; }
-        button { cursor: pointer; border: none; font-family: inherit; }
-        input, textarea, select {
-            width: 100%;
-            background: var(--bg-input);
-            border: 1px solid var(--border-color);
-            color: var(--text-main);
-            padding: 10px 14px;
-            border-radius: 10px;
-            font-size: 14px;
-            outline: none;
-        }
-        input:focus, textarea:focus, select:focus {
-            border-color: var(--red-primary);
-        }
-        label {
-            display: block;
-            font-size: 12px;
-            font-weight: 600;
-            color: var(--text-muted);
-            margin-bottom: 6px;
-        }
-        .hidden { display: none !important; }
-        .container {
-            max-width: 1200px;
-            width: 100%;
-            margin: 0 auto;
-            padding: 0 20px;
-        }
-
-        /* Navbar */
-        header {
-            position: sticky;
-            top: 0;
-            z-index: 50;
-            background: rgba(7, 7, 9, 0.92);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid var(--border-color);
-        }
-        .nav-inner {
-            height: 76px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-        }
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-        .brand img {
-            height: 52px;
-            width: auto;
-            object-fit: contain;
-        }
-        .nav-actions {
-            display: flex;
-            gap: 10px;
-        }
-        .btn {
-            padding: 10px 16px;
-            border-radius: 10px;
-            font-size: 13px;
-            font-weight: 700;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            transition: 0.2s;
-        }
-        .btn-red {
-            background: var(--red-primary);
-            color: #fff;
-        }
-        .btn-red:hover { background: var(--red-hover); }
-        .btn-dark {
-            background: #18181b;
-            color: var(--text-main);
-            border: 1px solid var(--border-color);
-        }
-        .btn-dark:hover { background: #27272a; }
-        .btn-green {
-            background: var(--green-ok);
-            color: #fff;
-        }
-        .btn-amber {
-            background: var(--amber-warn);
-            color: #000;
-        }
-
-        /* Main */
-        main {
-            flex: 1;
-            padding: 32px 0;
-        }
-        .card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: 18px;
-            padding: 24px;
-        }
-        .hero {
-            background: linear-gradient(135deg, #16161c 0%, #09090b 100%);
-            border: 1px solid var(--border-color);
-            border-radius: 22px;
-            padding: 32px;
-            margin-bottom: 28px;
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 24px;
-        }
-        .hero-text { max-width: 650px; }
-        .badge-pill {
-            display: inline-block;
-            padding: 4px 12px;
-            border-radius: 999px;
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            background: rgba(220, 38, 38, 0.15);
-            color: #f87171;
-            border: 1px solid rgba(220, 38, 38, 0.35);
-            margin-bottom: 10px;
-        }
-        .hero h1 {
-            font-size: 32px;
-            font-weight: 800;
-            font-style: italic;
-            text-transform: uppercase;
-            line-height: 1.2;
-            margin-bottom: 10px;
-        }
-        .hero h1 span { color: var(--red-primary); }
-        .hero p { color: var(--text-muted); font-size: 14px; }
-
-        /* Grid Layouts */
-        .grid-2 {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-            gap: 20px;
-        }
-        .grid-3 {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-            gap: 22px;
-        }
-        .grid-4 {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-            gap: 16px;
-        }
-
-        /* FG Profile Box */
-        .fg-card {
-            display: flex;
-            gap: 16px;
-            align-items: flex-start;
-        }
-        .fg-avatar {
-            width: 64px;
-            height: 64px;
-            border-radius: 14px;
-            object-fit: cover;
-            border: 2px solid var(--red-primary);
-            background: #1f1f23;
-            flex-shrink: 0;
-        }
-        .bio-links {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-top: 10px;
-        }
-        .bio-tag {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 5px 10px;
-            border-radius: 8px;
-            background: #18181b;
-            border: 1px solid var(--border-color);
-            font-size: 12px;
-            font-weight: 600;
-        }
-        .bio-tag:hover {
-            background: var(--red-primary);
-            border-color: var(--red-primary);
-        }
-
-        /* Session Card */
-        .session-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: 18px;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            transition: transform 0.2s, border-color 0.2s;
-            cursor: pointer;
-        }
-        .session-card:hover {
-            transform: translateY(-4px);
-            border-color: var(--red-primary);
-        }
-        .cover-wrap {
-            position: relative;
-            height: 190px;
-            background: #18181b;
-            overflow: hidden;
-        }
-        .cover-wrap img, .cover-wrap svg {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-        }
-        .platform-badge {
-            position: absolute;
-            top: 12px;
-            left: 12px;
-            padding: 5px 10px;
-            border-radius: 8px;
-            font-size: 11px;
-            font-weight: 800;
-            background: rgba(9, 9, 11, 0.88);
-            border: 1px solid var(--border-color);
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .price-badge {
-            position: absolute;
-            top: 12px;
-            right: 12px;
-            padding: 5px 10px;
-            border-radius: 8px;
-            font-size: 12px;
-            font-weight: 800;
-            background: var(--red-primary);
-            color: #fff;
-        }
-        .datetime-bar {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            padding: 8px 14px;
-            background: linear-gradient(transparent, rgba(0,0,0,0.92));
-            font-size: 12px;
-            color: #e4e4e7;
-            display: flex;
-            justify-content: space-between;
-        }
-        .session-body {
-            padding: 18px;
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
-
-        /* Photo Grid & Watermark */
-        .photo-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: 14px;
-            overflow: hidden;
-        }
-        .photo-thumb {
-            position: relative;
-            aspect-ratio: 4/3;
-            background: #18181b;
-            overflow: hidden;
-        }
-        .photo-thumb img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-        .watermark {
-            position: absolute;
-            inset: 0;
-            background: repeating-linear-gradient(-35deg, rgba(220,38,38,0.16), rgba(220,38,38,0.16) 10px, transparent 10px, transparent 36px);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .watermark span {
-            background: rgba(0,0,0,0.65);
-            border: 1px solid rgba(220,38,38,0.5);
-            color: rgba(255,255,255,0.85);
-            font-size: 11px;
-            font-weight: 800;
-            letter-spacing: 0.12em;
-            padding: 4px 10px;
-            border-radius: 6px;
-            transform: rotate(-12deg);
-        }
-
-        /* Forms & Lists */
-        .form-group { margin-bottom: 14px; }
-        .row-2 {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-        }
-        .list-item {
-            background: var(--bg-input);
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 14px;
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            margin-bottom: 10px;
-        }
-        .status-pill {
-            padding: 3px 9px;
-            border-radius: 6px;
-            font-size: 11px;
-            font-weight: 700;
-        }
-        .st-approved { background: rgba(16,185,129,0.2); color: #34d399; }
-        .st-pending { background: rgba(245,158,11,0.2); color: #fbbf24; }
-        .st-suspended { background: rgba(239,68,68,0.2); color: #f87171; }
-
-        /* Modal */
-        .modal-backdrop {
-            position: fixed;
-            inset: 0;
-            background: rgba(0,0,0,0.85);
-            z-index: 100;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-        .modal-box {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: 20px;
-            max-width: 440px;
-            width: 100%;
-            padding: 24px;
-        }
-
-        footer {
-            border-top: 1px solid var(--border-color);
-            padding: 28px 0;
-            margin-top: 48px;
-            text-align: center;
-            color: var(--text-muted);
-            font-size: 13px;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MORNING SHOOT - Katalog Foto Sunmori</title>
+  <link rel="icon" type="image/png" href="app-icon.png">
+  <link rel="apple-touch-icon" href="app-icon.png">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <header>
-        <div class="container nav-inner">
-            <a href="#" onclick="switchPage('katalog'); return false;" class="brand">
-                <img src="logo-banner.png" alt="MORNING SHOOT">
-            </a>
-            <div class="nav-actions">
-                <button class="btn btn-red" onclick="switchPage('katalog')">Katalog Foto</button>
-                <button class="btn btn-dark" onclick="switchPage('auth')" id="nav-auth-btn">Login FG / Admin</button>
-            </div>
-        </div>
-    </header>
+<div class="app-shell">
+  <!-- TOP NAVBAR -->
+  <header class="topbar">
+    <div class="brand-wrap">
+      <img src="app-icon.png" alt="MS" class="nav-icon" onerror="this.style.display='none'">
+      <div>
+        <div class="brand-name">MORNING SHOOT</div>
+        <div class="brand-tag">Sunmori Photo Hub</div>
+      </div>
+    </div>
+    <div class="theme-pills">
+      <button type="button" class="theme-pill active" data-t="midnight" onclick="setTheme('midnight')">Dark</button>
+      <button type="button" class="theme-pill" data-t="crimson" onclick="setTheme('crimson')">Sport</button>
+      <button type="button" class="theme-pill" data-t="daylight" onclick="setTheme('daylight')">Light</button>
+    </div>
+  </header>
 
-    <main class="container">
+  <!-- HERO BANNER -->
+  <section class="hero-card">
+    <img src="banner-logo.png" alt="MORNING SHOOT" class="hero-banner-img" onerror="this.style.display='none'">
+    <p class="hero-desc">Temukan jepretan terbaikmu dari para fotografer Sunmori. Buka galeri preview dan pesan file HD tanpa watermark langsung ke fotografernya.</p>
+  </section>
 
-        <!-- ==================== HALAMAN KATALOG PUBLIK ==================== -->
-        <section id="page-katalog">
-            <div class="hero">
-                <div class="hero-text">
-                    <span class="badge-pill">Photography • Moments • Forever</span>
-                    <h1>Abadikan Momen Terbaikmu di <span>MORNING SHOOT</span></h1>
-                    <p>Temukan hasil jepretan fotografer resmi kami dari Google Drive, Pixieset, maupun Google Photos. Tebus foto Full HD tanpa watermark secara instan.</p>
-                </div>
-                <div style="min-width: 260px;">
-                    <label>Filter Fotografer (FG)</label>
-                    <select id="filter-fg-select" onchange="renderKatalog()">
-                        <option value="all">Semua Fotografer Resmi</option>
-                    </select>
-                </div>
-            </div>
+  <!-- MAIN NAVIGATION -->
+  <nav class="main-nav">
+    <button type="button" id="tabCatalogBtn" class="nav-btn active" onclick="switchTab('catalog')">📸 Katalog Sesi</button>
+    <button type="button" id="tabFgListBtn" class="nav-btn" onclick="switchTab('fglist')">👥 Daftar FG</button>
+    <button type="button" id="tabFgBtn" class="nav-btn" onclick="switchTab('fg')">🔐 Area FG</button>
+  </nav>
 
-            <h3 style="margin-bottom: 14px; font-size: 18px;">Profil Fotografer Resmi (FG)</h3>
-            <div id="fg-profiles-bar" class="grid-2" style="margin-bottom: 36px;"></div>
-
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; border-bottom:1px solid var(--border-color); padding-bottom:12px;">
-                <h2 style="font-size: 22px; font-style:italic; text-transform:uppercase;">Katalog Link Sesi Preview</h2>
-                <span style="font-size:12px; color:var(--text-muted);">Klik kartu sesi untuk preview & tebus HD</span>
-            </div>
-            <div id="katalog-sessions-grid" class="grid-3"></div>
-
-            <!-- Panel Preview Foto Sesi -->
-            <div id="session-preview-panel" class="hidden" style="margin-top: 40px; padding-top: 32px; border-top: 1px solid var(--border-color);">
-                <div class="card" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:16px; margin-bottom:20px;">
-                    <div>
-                        <span id="prev-platform-tag" class="badge-pill">Platform</span>
-                        <h3 id="prev-title" style="font-size:24px; margin:4px 0;">Judul Sesi</h3>
-                        <p id="prev-meta" style="font-size:13px; color:var(--text-muted);"></p>
-                    </div>
-                    <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
-                        <div>
-                            <span style="font-size:11px; color:var(--text-muted); display:block;">Harga Tebus HD</span>
-                            <strong id="prev-price" style="font-size:20px; color:var(--red-primary);">Rp 25.000</strong>
-                        </div>
-                        <a id="prev-ext-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-red">Buka Link Galeri Asli &rarr;</a>
-                    </div>
-                </div>
-                <div id="prev-photos-grid" class="grid-4"></div>
-            </div>
-        </section>
-
-        <!-- ==================== HALAMAN LOGIN & DAFTAR FG ==================== -->
-        <section id="page-auth" class="hidden">
-            <div class="grid-2">
-                <div class="card">
-                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">
-                        <img src="logo-icon.png" alt="Logo" style="width:44px; height:44px; border-radius:10px;">
-                        <div>
-                            <h2 style="font-size:20px;">Login Admin / Akun FG</h2>
-                            <p style="font-size:12px; color:var(--text-muted);">Masuk ke panel pengelolaan MORNING SHOOT</p>
-                        </div>
-                    </div>
-                    <form onsubmit="handleLogin(event)">
-                        <div class="form-group">
-                            <label>Email</label>
-                            <input type="email" id="login-email" required placeholder="cakraproject.cp23@gmail.com">
-                        </div>
-                        <div class="form-group">
-                            <label>Kata Sandi</label>
-                            <input type="password" id="login-password" required placeholder="Masukkan kata sandi">
-                        </div>
-                        <button type="submit" class="btn btn-red" style="width:100%;">Masuk Dashboard</button>
-                    </form>
-                    <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border-color); font-size:12px; color:var(--text-muted);">
-                        <p style="margin-bottom:8px;">Akses Cepat Pengujian:</p>
-                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                            <button type="button" class="btn btn-dark" onclick="quickLogin('cakraproject.cp23@gmail.com')">Login Pemilik (Admin)</button>
-                            <button type="button" class="btn btn-dark" onclick="quickLogin('raka.visual@gmail.com')">Login Contoh FG</button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="card">
-                    <span class="badge-pill">Registrasi Fotografer</span>
-                    <h2 style="font-size:20px; margin-bottom:6px;">Daftar Akun FG Baru</h2>
-                    <p style="font-size:12px; color:var(--text-muted); margin-bottom:16px;">Pendaftaran akun FG diverifikasi langsung oleh pemilik website (<strong>cakraproject.cp23@gmail.com</strong>).</p>
-                    <form onsubmit="handleRegisterFG(event)">
-                        <div class="form-group">
-                            <label>Nama Lengkap / Studio FG</label>
-                            <input type="text" id="reg-name" required placeholder="Contoh: Raka Motoshoot">
-                        </div>
-                        <div class="form-group">
-                            <label>Email Aktif</label>
-                            <input type="email" id="reg-email" required placeholder="email@anda.com">
-                        </div>
-                        <div class="form-group">
-                            <label>Tautan Instagram / Portofolio</label>
-                            <input type="url" id="reg-ig" required placeholder="https://instagram.com/akunanda">
-                        </div>
-                        <div class="form-group">
-                            <label>Buat Kata Sandi</label>
-                            <input type="password" id="reg-password" required placeholder="Minimal 4 karakter">
-                        </div>
-                        <button type="submit" class="btn btn-dark" style="width:100%;">Ajukan Pendaftaran FG</button>
-                    </form>
-                </div>
-            </div>
-        </section>
-
-        <!-- ==================== HALAMAN SUPER ADMIN ==================== -->
-        <section id="page-admin" class="hidden">
-            <div class="card" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:16px; margin-bottom:24px;">
-                <div>
-                    <span class="badge-pill">Owner & Super Admin</span>
-                    <h2 style="font-size:24px;">Panel Kontrol MORNING SHOOT</h2>
-                    <p style="font-size:13px; color:var(--text-muted);">Admin Utama: <strong>cakraproject.cp23@gmail.com</strong></p>
-                </div>
-                <button class="btn btn-dark" onclick="logout()">Keluar Akun</button>
-            </div>
-
-            <div class="grid-2">
-                <div class="card">
-                    <h3 style="font-size:18px; margin-bottom:6px;">Persetujuan & Kelola Akun FG</h3>
-                    <p style="font-size:12px; color:var(--text-muted); margin-bottom:16px;">Terima pendaftaran FG baru, tangguhkan, atau hapus akun FG.</p>
-                    <div id="admin-fg-list"></div>
-                </div>
-
-                <div class="card">
-                    <h3 style="font-size:18px; margin-bottom:6px;">Daftar Link Sesi Tayang</h3>
-                    <p style="font-size:12px; color:var(--text-muted); margin-bottom:16px;">FG dapat langsung mempublikasikan link sesi tanpa menunggu persetujuan admin.</p>
-                    <div id="admin-sessions-list"></div>
-                </div>
-            </div>
-        </section>
-
-        <!-- ==================== HALAMAN DASHBOARD FG ==================== -->
-        <section id="page-fg" class="hidden">
-            <div class="card" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:16px; margin-bottom:24px;">
-                <div>
-                    <span class="badge-pill" style="background:rgba(16,185,129,0.2); color:#34d399; border-color:rgba(16,185,129,0.4);">Akun FG Aktif</span>
-                    <h2 id="fg-dash-name" style="font-size:22px;">Nama FG</h2>
-                    <p id="fg-dash-email" style="font-size:13px; color:var(--text-muted);"></p>
-                </div>
-                <button class="btn btn-dark" onclick="logout()">Keluar</button>
-            </div>
-
-            <div class="grid-2">
-                <!-- Profil & Tautan Bio -->
-                <div class="card">
-                    <h3 style="font-size:18px; margin-bottom:14px;">Profil & Tautan Bio FG</h3>
-                    <div class="form-group">
-                        <label>Nama Studio / Fotografer</label>
-                        <input type="text" id="fg-edit-name">
-                    </div>
-                    <div class="form-group">
-                        <label>Bio Singkat</label>
-                        <textarea id="fg-edit-bio" rows="2"></textarea>
-                    </div>
-                    <div class="form-group" style="padding-top:10px; border-top:1px solid var(--border-color);">
-                        <label>Tambah Tautan di Profil Bio (Instagram, WhatsApp, Web, dll)</label>
-                        <div class="row-2" style="margin-bottom:8px;">
-                            <input type="text" id="fg-new-link-label" placeholder="Nama (misal: Instagram)">
-                            <input type="url" id="fg-new-link-url" placeholder="https://instagram.com/...">
-                        </div>
-                        <button type="button" class="btn btn-dark" style="width:100%; margin-bottom:12px;" onclick="fgAddBioLink()">+ Tambah Tautan ke Bio</button>
-                        <div id="fg-bio-links-container"></div>
-                    </div>
-                    <button type="button" class="btn btn-red" style="width:100%;" onclick="fgSaveProfile()">Simpan Perubahan Profil</button>
-                </div>
-
-                <!-- Upload Link Sesi Baru -->
-                <div class="card">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-                        <h3 style="font-size:18px;">Upload Link Preview Sesi</h3>
-                        <span class="status-pill st-approved">Langsung Tayang</span>
-                    </div>
-                    <form onsubmit="fgPublishSession(event)">
-                        <div class="form-group">
-                            <label>Judul Sesi Pemotretan</label>
-                            <input type="text" id="up-title" required placeholder="Contoh: Morning Shoot Lembang">
-                        </div>
-                        <div class="form-group">
-                            <label>Lokasi Spot Foto</label>
-                            <input type="text" id="up-location" required placeholder="Contoh: Bandung Barat">
-                        </div>
-                        <div class="row-2 form-group">
-                            <div>
-                                <label>Pilih Tanggal Sesi</label>
-                                <input type="date" id="up-date" required>
-                            </div>
-                            <div>
-                                <label>Pilih Jam Sesi (WIB)</label>
-                                <input type="time" id="up-time" value="06:30" required>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label>Link Galeri (Google Drive / Pixieset / Google Photos)</label>
-                            <input type="url" id="up-link" required oninput="onSessionLinkTyped(this.value)" placeholder="https://drive.google.com/... atau https://...pixieset.com">
-                            <p id="up-platform-tag" style="font-size:11px; color:var(--text-muted); margin-top:4px;">Platform: Menunggu link...</p>
-                        </div>
-                        <div class="form-group">
-                            <label>Sampul Cover Otomatis (Otomatis terbuat dari link sesi, bisa diganti)</label>
-                            <div style="display:flex; gap:10px; align-items:center;">
-                                <div id="up-cover-preview-box" style="width:90px; height:56px; border-radius:8px; overflow:hidden; border:1px solid var(--border-color); flex-shrink:0;"></div>
-                                <input type="text" id="up-cover-url" placeholder="Otomatis terisi atau masukkan URL gambar cover">
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label>Harga Tebus Foto Full HD (Minimal Rp 20.000)</label>
-                            <input type="number" id="up-price" min="20000" step="1000" value="25000" required>
-                            <p id="up-price-err" class="hidden" style="color:#f87171; font-size:12px; margin-top:4px;">Harga tebus minimal Rp 20.000!</p>
-                        </div>
-                        <button type="submit" class="btn btn-red" style="width:100%;">Publikasikan Link Sesi Sekarang</button>
-                    </form>
-                </div>
-            </div>
-        </section>
-
-    </main>
-
-    <!-- Modal Tebus Foto Full HD -->
-    <div id="modal-checkout" class="modal-backdrop hidden">
-        <div class="modal-box">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-                <h3 style="font-size:18px;">Tebus Foto Full HD</h3>
-                <button onclick="closeCheckout()" style="background:none; color:var(--text-muted); font-size:20px;">&times;</button>
-            </div>
-            <div style="display:flex; gap:12px; align-items:center; background:var(--bg-input); padding:12px; border-radius:12px; border:1px solid var(--border-color); margin-bottom:16px;">
-                <div id="chk-thumb" style="width:76px; height:60px; border-radius:8px; overflow:hidden; flex-shrink:0;"></div>
-                <div>
-                    <strong id="chk-code" style="display:block; font-size:14px;">MS_001.JPG</strong>
-                    <span id="chk-title" style="font-size:12px; color:var(--text-muted); display:block;">Judul Sesi</span>
-                    <span style="font-size:11px; color:var(--green-ok);">Resolusi Asli • Tanpa Watermark</span>
-                </div>
-            </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
-                <span style="font-size:13px; color:var(--text-muted);">Total Pembayaran</span>
-                <strong id="chk-price" style="font-size:20px; color:var(--red-primary);">Rp 25.000</strong>
-            </div>
-            <button class="btn btn-red" style="width:100%;" onclick="finishDownload()">Konfirmasi & Unduh Foto HD</button>
-        </div>
+  <!-- TAB 1: KATALOG SESI FOTO -->
+  <main id="catalogSection">
+    <div class="search-panel">
+      <input type="text" id="searchQuery" placeholder="Cari lokasi, tanggal, atau nama FG..." oninput="filterPosts()">
+      <input type="date" id="searchDate" onchange="filterPosts()" title="Filter Tanggal">
+      <button type="button" class="btn-reset" onclick="resetSearch()" title="Reset Filter">✕</button>
     </div>
 
-    <footer>
-        <div class="container">
-            <img src="logo-banner.png" alt="MORNING SHOOT" style="height:40px; margin:0 auto 10px; display:block;">
-            <p>&copy; 2026 MORNING SHOOT. Dikelola oleh <strong>cakraproject.cp23@gmail.com</strong></p>
+    <div id="activeFilterBar" class="filter-chip-bar hidden">
+      <span id="filterLabel">Filter aktif</span>
+      <button type="button" onclick="clearFgFilter()">Tampilkan Semua</button>
+    </div>
+
+    <div id="postsList" class="catalog-grid">
+      <div class="empty-box">Memuat katalog foto terbaru...</div>
+    </div>
+  </main>
+
+  <!-- TAB 2: DIREKTORI AKUN FG -->
+  <section id="fgListSection" class="hidden">
+    <div class="section-head">
+      <h2>Fotografer Terverifikasi</h2>
+      <p>Pilih fotografer untuk melihat bio, tautan sosial media, atau katalog mereka.</p>
+    </div>
+    <div id="fgDirectoryList" class="fg-grid">
+      <div class="empty-box">Memuat daftar fotografer...</div>
+    </div>
+  </section>
+
+  <!-- TAB 3: AREA LOGIN / REGISTER / DASHBOARD FG & ADMIN -->
+  <section id="fgSection" class="hidden">
+    
+    <!-- FORM LOGIN / REGISTER -->
+    <div id="authBox" class="panel-card">
+      <h2 id="authTitle">Login Fotografer</h2>
+      <p class="panel-sub" id="authSubtitle">Masuk untuk mengelola profil dan unggah link preview foto.</p>
+
+      <div id="registerFields" class="hidden">
+        <label>Nama Brand / Fotografer *</label>
+        <input type="text" id="regBrand" placeholder="Contoh: Morning Shoot">
+
+        <label>Nomor WhatsApp (Awali 62) *</label>
+        <input type="number" id="regWa" placeholder="Contoh: 6281313037591">
+
+        <label>Username Instagram (Opsional)</label>
+        <input type="text" id="regIg" placeholder="Contoh: morningshoot.id">
+      </div>
+
+      <label>Email *</label>
+      <input type="email" id="authEmail" placeholder="email@gmail.com">
+
+      <label>Password (Min. 6 karakter) *</label>
+      <input type="password" id="authPass" placeholder="••••••">
+
+      <button type="button" id="btnSubmitAuth" class="btn btn-primary" onclick="handleAuth()">Masuk Sekarang</button>
+      <button type="button" id="btnToggleAuth" class="btn btn-ghost" onclick="toggleAuthMode()">Belum punya akun? Daftar FG Baru</button>
+    </div>
+
+    <!-- DASHBOARD SETELAH LOGIN -->
+    <div id="dashboardBox" class="hidden">
+      
+      <!-- PROFIL HEADER CARD -->
+      <div class="panel-card profile-summary">
+        <div class="profile-top">
+          <img id="dashAvatar" src="" alt="Avatar" class="avatar-lg">
+          <div class="profile-meta">
+            <div class="profile-title-row">
+              <h2 id="dashBrandName">Nama Brand</h2>
+              <span id="dashStatusBadge" class="badge-status pending">PENDING</span>
+            </div>
+            <p id="dashBioPreview" class="bio-text">Belum ada bio.</p>
+            <div id="dashLinksPreview" class="link-pills"></div>
+          </div>
         </div>
-    </footer>
+        <div class="profile-actions">
+          <button type="button" class="btn btn-outline btn-sm" onclick="toggleEditProfile()">⚙️ Edit Profil, Bio & Tautan</button>
+          <button type="button" class="btn btn-danger-outline btn-sm" onclick="logoutUser()">Keluar</button>
+        </div>
 
-    <script>
-        const ADMIN_EMAIL = "cakraproject.cp23@gmail.com";
+        <div id="pendingNotice" class="alert-warn hidden">
+          ⏳ Akun Anda sedang menunggu persetujuan Admin (Cakra Hikari). Setelah disetujui, Anda bebas mengunggah link preview foto kapan saja tanpa perlu persetujuan ulang.
+        </div>
+      </div>
 
-        // Generator Cover SVG Otomatis Lokal (tanpa ketergantungan gambar eksternal)
-        function makeAutoCoverSVG(title, platformName, accentColor) {
-            const safeTitle = (title || "MORNING SHOOT SESSION").substring(0, 28).toUpperCase();
-            const safePlat = (platformName || "GALERI HD").toUpperCase();
-            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
-                <defs>
-                    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stop-color="#18181b"/>
-                        <stop offset="100%" stop-color="#09090b"/>
-                    </linearGradient>
-                </defs>
-                <rect width="800" height="450" fill="url(#g)"/>
-                <circle cx="680" cy="90" r="180" fill="${accentColor}" fill-opacity="0.18"/>
-                <circle cx="140" cy="380" r="140" fill="#dc2626" fill-opacity="0.14"/>
-                <rect x="40" y="40" width="720" height="370" rx="20" fill="none" stroke="#27272a" stroke-width="3"/>
-                <text x="65" y="105" fill="${accentColor}" font-family="sans-serif" font-size="20" font-weight="bold" letter-spacing="3">${safePlat}</text>
-                <text x="65" y="225" fill="#ffffff" font-family="sans-serif" font-size="38" font-weight="900" font-style="italic">${safeTitle}</text>
-                <text x="65" y="275" fill="#a1a1aa" font-family="sans-serif" font-size="18" letter-spacing="4">MORNING SHOOT • FULL HD PREVIEW</text>
-            </svg>`;
-            return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
-        }
+      <!-- FORM EDIT PROFIL, FOTO, BIO & TAUTAN -->
+      <div id="editProfileBox" class="panel-card hidden">
+        <h3>Pengaturan Profil & Bio</h3>
+        <label>Foto Profil Akun (Otomatis dikompres)</label>
+        <input type="file" id="editPhotoInput" accept="image/*" onchange="previewProfilePhoto(event)">
+        <div id="photoPreviewWrap" class="hidden" style="margin-top:8px;">
+          <img id="editPhotoPreview" src="" alt="Preview" style="width:68px;height:68px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);">
+        </div>
 
-        let db = JSON.parse(localStorage.getItem('morning_shoot_v3')) || {
-            fgs: [
-                {
-                    id: "fg-1",
-                    name: "Raka Visual Motoshoot",
-                    email: "raka.visual@gmail.com",
-                    password: "123",
-                    status: "approved",
-                    bio: "Dokumentasi Sunmori Lembang, Subang, & Trackday. Pilih sesi di bawah untuk tebus file HD!",
-                    links: [
-                        { label: "Instagram", url: "https://instagram.com" },
-                        { label: "WhatsApp", url: "https://wa.me" }
-                    ]
-                },
-                {
-                    id: "fg-2",
-                    name: "Bima Cornering Lens",
-                    email: "bima.lens@gmail.com",
-                    password: "123",
-                    status: "pending",
-                    bio: "Fotografer event balap & morning ride.",
-                    links: [
-                        { label: "Instagram", url: "https://instagram.com" }
-                    ]
-                }
-            ],
-            sessions: [
-                {
-                    id: 101,
-                    fgId: "fg-1",
-                    title: "Sunday Morning Shoot — Lembang",
-                    location: "Bandung Barat",
-                    date: "2026-12-28",
-                    time: "06:45",
-                    link: "https://drive.google.com/drive/folders/sample",
-                    cover: "",
-                    price: 25000,
-                    photos: ["MS_8801.JPG", "MS_8804.JPG", "MS_8812.JPG", "MS_8819.JPG"]
-                },
-                {
-                    id: 102,
-                    fgId: "fg-1",
-                    title: "Morning Run & Peloton — Dago",
-                    location: "Bandung",
-                    date: "2026-12-27",
-                    time: "06:15",
-                    link: "https://gallery.pixieset.com/sample",
-                    cover: "",
-                    price: 20000,
-                    photos: ["MS_9102.JPG", "MS_9108.JPG"]
-                }
-            ]
-        };
+        <label>Nama Brand / Fotografer</label>
+        <input type="text" id="editBrand">
 
-        let currentUser = JSON.parse(localStorage.getItem('morning_shoot_user_v3')) || null;
+        <label>Bio Singkat</label>
+        <textarea id="editBio" rows="2" placeholder="Spesialis foto cornering Sunmori Lembang & Ciwidey..."></textarea>
 
-        function saveDB() {
-            localStorage.setItem('morning_shoot_v3', JSON.stringify(db));
-        }
+        <label>Nomor WhatsApp (Awali 62)</label>
+        <input type="number" id="editWa" placeholder="62813xxxx">
 
-        const formatIDR = (n) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(n);
+        <label>Username Instagram (Tanpa @)</label>
+        <input type="text" id="editIg" placeholder="morningshoot.id">
 
-        function detectPlatform(url) {
-            const u = (url || "").toLowerCase();
-            if (u.includes("drive.google.com")) return { name: "Google Drive", mark: "[G-DRIVE]", color: "#10b981" };
-            if (u.includes("pixieset.com")) return { name: "Pixieset", mark: "[PIXIESET]", color: "#f59e0b" };
-            if (u.includes("photos.google.com") || u.includes("photos.app.goo.gl")) return { name: "Google Photos", mark: "[G-PHOTOS]", color: "#38bdf8" };
-            if (u.includes("instagram.com")) return { name: "Instagram", mark: "[IG]", color: "#ec4899" };
-            if (u.includes("wa.me") || u.includes("whatsapp.com")) return { name: "WhatsApp", mark: "[WA]", color: "#22c55e" };
-            return { name: "Link Galeri", mark: "[LINK]", color: "#dc2626" };
-        }
+        <label>Tautan Tambahan di Bio (TikTok / Web / Portofolio)</label>
+        <input type="text" id="editLinkLabel" placeholder="Judul Tautan (Contoh: TikTok / Pricelist)">
+        <input type="url" id="editLinkUrl" placeholder="https://..." style="margin-top:6px;">
 
-        function getSessionCover(ses) {
-            if (ses.cover && ses.cover.trim() !== "") return ses.cover;
-            const plat = detectPlatform(ses.link);
-            return makeAutoCoverSVG(ses.title, plat.name, plat.color);
-        }
+        <div class="btn-row">
+          <button type="button" id="btnSaveProfile" class="btn btn-success" onclick="saveProfileChanges()">Simpan Perubahan</button>
+          <button type="button" class="btn btn-ghost" onclick="toggleEditProfile()">Batal</button>
+        </div>
+      </div>
 
-        function switchPage(page) {
-            ['page-katalog', 'page-auth', 'page-admin', 'page-fg'].forEach(id => {
-                document.getElementById(id).classList.add('hidden');
-            });
+      <!-- FORM UPLOAD LINK PREVIEW FOTO (LANGSUNG TAYANG TANPA PERLU ACC ADMIN) -->
+      <div id="uploadPostBox" class="panel-card hidden">
+        <h3>+ Unggah Sesi Preview Foto</h3>
+        <p class="panel-sub">Link yang diunggah langsung tayang di katalog depan.</p>
 
-            if (page === 'katalog') {
-                document.getElementById('page-katalog').classList.remove('hidden');
-                renderKatalog();
-            } else if (page === 'auth') {
-                if (currentUser) return switchPage(currentUser.role === 'admin' ? 'admin' : 'fg');
-                document.getElementById('page-auth').classList.remove('hidden');
-            } else if (page === 'admin') {
-                if (!currentUser || currentUser.role !== 'admin') return switchPage('auth');
-                document.getElementById('page-admin').classList.remove('hidden');
-                renderAdmin();
-            } else if (page === 'fg') {
-                if (!currentUser || currentUser.role !== 'fg') return switchPage('auth');
-                document.getElementById('page-fg').classList.remove('hidden');
-                renderFgDash();
-            }
-            document.getElementById('nav-auth-btn').innerText = !currentUser ? "Login FG / Admin" : (currentUser.role === 'admin' ? "Panel Admin" : "Dashboard FG");
-        }
+        <label>Lokasi / Judul Sesi Sunmori *</label>
+        <input type="text" id="postLocation" placeholder="Contoh: Sunmori Lembang - Cikole">
 
-        function handleLogin(e) {
-            e.preventDefault();
-            const email = document.getElementById('login-email').value.trim().toLowerCase();
-            if (email === ADMIN_EMAIL) {
-                currentUser = { role: 'admin', email: ADMIN_EMAIL };
-                localStorage.setItem('morning_shoot_user_v3', JSON.stringify(currentUser));
-                return switchPage('admin');
-            }
-            const fg = db.fgs.find(f => f.email.toLowerCase() === email);
-            if (!fg) return alert("Email tidak ditemukan. Silakan daftar akun FG terlebih dahulu.");
-            if (fg.status === 'pending') return alert("Akun Anda menunggu persetujuan Admin (cakraproject.cp23@gmail.com).");
-            if (fg.status === 'suspended') return alert("Akun FG Anda sedang ditangguhkan oleh Admin.");
+        <div class="grid-2">
+          <div>
+            <label>Pilih Tanggal *</label>
+            <input type="date" id="postDate">
+          </div>
+          <div>
+            <label>Pilih Jam Sesi *</label>
+            <input type="time" id="postTime">
+          </div>
+        </div>
 
-            currentUser = { role: 'fg', id: fg.id, email: fg.email };
-            localStorage.setItem('morning_shoot_user_v3', JSON.stringify(currentUser));
-            switchPage('fg');
-        }
+        <label>Link Galeri Preview (GDrive / Pixieset / Google Photos) *</label>
+        <input type="url" id="postDrive" placeholder="https://drive.google.com/...">
 
-        function quickLogin(email) {
-            document.getElementById('login-email').value = email;
-            document.getElementById('login-password').value = "123";
-            handleLogin(new Event('submit'));
-        }
+        <label>Sampul Cover Sesi (Opsional - Otomatis jika kosong)</label>
+        <input type="file" id="postCoverInput" accept="image/*" onchange="previewCoverPhoto(event)">
+        <div id="coverPreviewWrap" class="hidden" style="margin-top:8px;">
+          <img id="postCoverPreview" src="" alt="Cover Preview" style="width:100%;max-height:140px;object-fit:cover;border-radius:10px;border:1px solid var(--border);">
+        </div>
 
-        function handleRegisterFG(e) {
-            e.preventDefault();
-            const name = document.getElementById('reg-name').value.trim();
-            const email = document.getElementById('reg-email').value.trim().toLowerCase();
-            const ig = document.getElementById('reg-ig').value.trim();
-            const password = document.getElementById('reg-password').value;
+        <label>Harga Tebus Foto Full HD (Min. Rp 20.000) *</label>
+        <input type="number" id="postPriceMin" min="20000" step="1000" value="20000" placeholder="20000">
 
-            if (email === ADMIN_EMAIL || db.fgs.some(f => f.email === email)) {
-                return alert("Email sudah terdaftar!");
-            }
-            db.fgs.push({
-                id: "fg-" + Date.now(),
-                name,
-                email,
-                password,
-                status: "pending",
-                bio: "Fotografer resmi MORNING SHOOT.",
-                links: [{ label: "Instagram", url: ig }]
-            });
-            saveDB();
-            e.target.reset();
-            alert("Pendaftaran berhasil dikirim! Menunggu persetujuan Admin (cakraproject.cp23@gmail.com).");
-        }
+        <label>Keterangan Paket Tambahan (Opsional)</label>
+        <textarea id="postPriceNote" rows="2" placeholder="Contoh: 1 Foto Rp 20.000 | Paket 3 Foto Rp 50.000"></textarea>
 
-        function logout() {
-            currentUser = null;
-            localStorage.removeItem('morning_shoot_user_v3');
-            switchPage('katalog');
-        }
+        <button type="button" id="btnPublishPost" class="btn btn-primary" onclick="publishPost()">Tayangkan ke Katalog</button>
+      </div>
 
-        /* ================= SUPER ADMIN ================= */
-        function renderAdmin() {
-            const fgList = document.getElementById('admin-fg-list');
-            fgList.innerHTML = db.fgs.map(fg => {
-                const stClass = fg.status === 'approved' ? 'st-approved' : (fg.status === 'pending' ? 'st-pending' : 'st-suspended');
-                const stLabel = fg.status === 'approved' ? 'Aktif' : (fg.status === 'pending' ? 'Menunggu Persetujuan' : 'Ditangguhkan');
-                return `<div class="list-item">
-                    <div>
-                        <div style="display:flex; align-items:center; gap:8px;">
-                            <strong>${fg.name}</strong>
-                            <span class="status-pill ${stClass}">${stLabel}</span>
-                        </div>
-                        <span style="font-size:12px; color:var(--text-muted); display:block;">${fg.email}</span>
-                    </div>
-                    <div style="display:flex; gap:6px;">
-                        ${fg.status !== 'approved'
-                            ? `<button class="btn btn-green" onclick="setFgStatus('${fg.id}', 'approved')">Terima</button>`
-                            : `<button class="btn btn-amber" onclick="setFgStatus('${fg.id}', 'suspended')">Tangguhkan</button>`}
-                        <button class="btn btn-dark" onclick="deleteFg('${fg.id}')">Hapus</button>
-                    </div>
-                </div>`;
-            }).join('');
+      <!-- PANEL SUPER ADMIN (HANYA UNTUK KELOLA AKUN & PERSETUJUAN FG) -->
+      <div id="adminPanelBox" class="panel-card admin-card hidden">
+        <h3>👑 Panel Admin — Persetujuan & Kelola Akun FG</h3>
+        <p class="panel-sub">Setujui pendaftaran FG baru agar mereka dapat mulai mengunggah link preview foto.</p>
+        <div id="fgUsersList">Memuat daftar akun FG...</div>
+      </div>
 
-            const sesList = document.getElementById('admin-sessions-list');
-            sesList.innerHTML = db.sessions.map(s => {
-                const owner = db.fgs.find(f => f.id === s.fgId);
-                const plat = detectPlatform(s.link);
-                return `<div class="list-item">
-                    <div>
-                        <span style="font-size:11px; color:var(--red-primary); font-weight:700;">${owner ? owner.name : 'FG'} • ${plat.name}</span>
-                        <strong style="display:block; font-size:14px;">${s.title}</strong>
-                        <span style="font-size:12px; color:var(--text-muted);">${s.date} (${s.time} WIB) • ${formatIDR(s.price)}</span>
-                    </div>
-                    <button class="btn btn-dark" onclick="deleteSession(${s.id})">Hapus</button>
-                </div>`;
-            }).join('');
-        }
+    </div>
+  </section>
 
-        function setFgStatus(id, status) {
-            const fg = db.fgs.find(f => f.id === id);
-            if (fg) { fg.status = status; saveDB(); renderAdmin(); }
-        }
+  <footer class="footer">
+    &copy; 2026 <strong>MORNING SHOOT</strong> &bull; Created by <strong>Cakra Hikari</strong>
+  </footer>
+</div>
 
-        function deleteFg(id) {
-            if (!confirm("Hapus akun FG ini beserta sesinya?")) return;
-            db.fgs = db.fgs.filter(f => f.id !== id);
-            db.sessions = db.sessions.filter(s => s.fgId !== id);
-            saveDB();
-            renderAdmin();
-        }
-
-        function deleteSession(id) {
-            if (!confirm("Hapus sesi ini?")) return;
-            db.sessions = db.sessions.filter(s => s.id !== id);
-            saveDB();
-            renderAdmin();
-        }
-
-        /* ================= DASHBOARD FG ================= */
-        function renderFgDash() {
-            const fg = db.fgs.find(f => f.id === currentUser.id);
-            if (!fg) return logout();
-
-            document.getElementById('fg-dash-name').innerText = fg.name;
-            document.getElementById('fg-dash-email').innerText = fg.email;
-            document.getElementById('fg-edit-name').value = fg.name;
-            document.getElementById('fg-edit-bio').value = fg.bio;
-
-            if (!document.getElementById('up-date').value) {
-                document.getElementById('up-date').value = new Date().toISOString().split('T')[0];
-            }
-
-            const bioContainer = document.getElementById('fg-bio-links-container');
-            bioContainer.innerHTML = fg.links.map((l, idx) => {
-                const plat = detectPlatform(l.url);
-                return `<div class="list-item" style="padding:8px 12px;">
-                    <span style="font-size:12px;"><strong>${plat.mark} ${l.label}</strong> — <span style="color:var(--text-muted);">${l.url}</span></span>
-                    <button type="button" class="btn btn-dark" style="padding:4px 8px;" onclick="fgRemoveBioLink(${idx})">Hapus</button>
-                </div>`;
-            }).join('');
-        }
-
-        function fgAddBioLink() {
-            const fg = db.fgs.find(f => f.id === currentUser.id);
-            const label = document.getElementById('fg-new-link-label').value.trim();
-            const url = document.getElementById('fg-new-link-url').value.trim();
-            if (!label || !url) return alert("Isi nama dan URL tautan terlebih dahulu.");
-            fg.links.push({ label, url });
-            saveDB();
-            document.getElementById('fg-new-link-label').value = '';
-            document.getElementById('fg-new-link-url').value = '';
-            renderFgDash();
-        }
-
-        function fgRemoveBioLink(idx) {
-            const fg = db.fgs.find(f => f.id === currentUser.id);
-            fg.links.splice(idx, 1);
-            saveDB();
-            renderFgDash();
-        }
-
-        function fgSaveProfile() {
-            const fg = db.fgs.find(f => f.id === currentUser.id);
-            fg.name = document.getElementById('fg-edit-name').value.trim() || fg.name;
-            fg.bio = document.getElementById('fg-edit-bio').value.trim();
-            saveDB();
-            renderFgDash();
-            alert("Profil dan tautan bio berhasil disimpan!");
-        }
-
-        function onSessionLinkTyped(url) {
-            const tag = document.getElementById('up-platform-tag');
-            const previewBox = document.getElementById('up-cover-preview-box');
-            const titleVal = document.getElementById('up-title').value.trim() || "MORNING SHOOT";
-
-            if (!url.trim()) {
-                tag.innerText = "Platform: Menunggu link...";
-                previewBox.innerHTML = "";
-                return;
-            }
-            const plat = detectPlatform(url);
-            tag.innerText = `Platform Terdeteksi: ${plat.mark} ${plat.name}`;
-            const autoSvg = makeAutoCoverSVG(titleVal, plat.name, plat.color);
-            previewBox.innerHTML = `<img src="${autoSvg}" style="width:100%; height:100%; object-fit:cover;">`;
-        }
-
-        function fgPublishSession(e) {
-            e.preventDefault();
-            const title = document.getElementById('up-title').value.trim();
-            const location = document.getElementById('up-location').value.trim();
-            const date = document.getElementById('up-date').value;
-            const time = document.getElementById('up-time').value;
-            const link = document.getElementById('up-link').value.trim();
-            const cover = document.getElementById('up-cover-url').value.trim();
-            const price = parseInt(document.getElementById('up-price').value);
-            const err = document.getElementById('up-price-err');
-
-            if (isNaN(price) || price < 20000) {
-                err.classList.remove('hidden');
-                return;
-            }
-            err.classList.add('hidden');
-
-            db.sessions.unshift({
-                id: Date.now(),
-                fgId: currentUser.id,
-                title,
-                location,
-                date,
-                time,
-                link,
-                cover,
-                price,
-                photos: ["MS_001.JPG", "MS_002.JPG", "MS_003.JPG"]
-            });
-            saveDB();
-            e.target.reset();
-            document.getElementById('up-price').value = 25000;
-            alert("Sesi berhasil diterbitkan langsung ke Katalog MORNING SHOOT!");
-            switchPage('katalog');
-        }
-
-        /* ================= KATALOG PUBLIK ================= */
-        function renderKatalog() {
-            const approvedFgs = db.fgs.filter(f => f.status === 'approved');
-            const select = document.getElementById('filter-fg-select');
-            const currentFilter = select.value;
-
-            select.innerHTML = `<option value="all">Semua Fotografer Resmi (${approvedFgs.length})</option>` +
-                approvedFgs.map(f => `<option value="${f.id}" ${currentFilter === f.id ? 'selected' : ''}>${f.name}</option>`).join('');
-
-            const shownFgs = currentFilter === 'all' ? approvedFgs : approvedFgs.filter(f => f.id === currentFilter);
-            document.getElementById('fg-profiles-bar').innerHTML = shownFgs.map(f => `
-                <div class="card fg-card">
-                    <img src="logo-icon.png" alt="${f.name}" class="fg-avatar">
-                    <div>
-                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                            <strong style="font-size:16px;">${f.name}</strong>
-                            <span class="status-pill st-approved">Official FG</span>
-                        </div>
-                        <p style="font-size:13px; color:var(--text-muted); margin-top:4px;">${f.bio}</p>
-                        <div class="bio-links">
-                            ${f.links.map(l => {
-                                const plat = detectPlatform(l.url);
-                                return `<a href="${l.url}" target="_blank" rel="noopener noreferrer" class="bio-tag">${plat.mark} ${l.label}</a>`;
-                            }).join('')}
-                        </div>
-                    </div>
-                </div>
-            `).join('');
-
-            const approvedIds = approvedFgs.map(f => f.id);
-            let visibleSessions = db.sessions.filter(s => approvedIds.includes(s.fgId));
-            if (currentFilter !== 'all') {
-                visibleSessions = visibleSessions.filter(s => s.fgId === currentFilter);
-            }
-
-            document.getElementById('katalog-sessions-grid').innerHTML = visibleSessions.map(ses => {
-                const owner = approvedFgs.find(f => f.id === ses.fgId);
-                const plat = detectPlatform(ses.link);
-                const coverSrc = getSessionCover(ses);
-                return `<div class="session-card" onclick="openSessionPreview(${ses.id})">
-                    <div class="cover-wrap">
-                        <img src="${coverSrc}" alt="${ses.title}">
-                        <span class="platform-badge" style="color:${plat.color};">${plat.mark} ${plat.name}</span>
-                        <span class="price-badge">${formatIDR(ses.price)}</span>
-                        <div class="datetime-bar">
-                            <span>${ses.date}</span>
-                            <span>${ses.time} WIB</span>
-                        </div>
-                    </div>
-                    <div class="session-body">
-                        <div>
-                            <span style="font-size:11px; color:var(--red-primary); font-weight:700; text-transform:uppercase;">${owner ? owner.name : 'Official FG'}</span>
-                            <h3 style="font-size:17px; margin:4px 0;">${ses.title}</h3>
-                            <p style="font-size:12px; color:var(--text-muted);">Lokasi: ${ses.location}</p>
-                        </div>
-                        <div style="margin-top:14px; padding-top:10px; border-top:1px solid var(--border-color); display:flex; justify-content:space-between; font-size:12px;">
-                            <span style="color:var(--text-muted);">Tebus Foto Full HD</span>
-                            <strong style="color:var(--red-primary);">Buka Galeri &rarr;</strong>
-                        </div>
-                    </div>
-                </div>`;
-            }).join('');
-        }
-
-        function openSessionPreview(id) {
-            const ses = db.sessions.find(s => s.id === id);
-            if (!ses) return;
-            const owner = db.fgs.find(f => f.id === ses.fgId);
-            const plat = detectPlatform(ses.link);
-            const coverSrc = getSessionCover(ses);
-
-            const panel = document.getElementById('session-preview-panel');
-            panel.classList.remove('hidden');
-
-            document.getElementById('prev-platform-tag').innerText = `${plat.mark} ${plat.name}`;
-            document.getElementById('prev-title').innerText = ses.title;
-            document.getElementById('prev-meta').innerText = `Oleh ${owner ? owner.name : 'FG'} • ${ses.location} • ${ses.date} (${ses.time} WIB)`;
-            document.getElementById('prev-price').innerText = `${formatIDR(ses.price)} / foto`;
-            document.getElementById('prev-ext-link').href = ses.link;
-
-            document.getElementById('prev-photos-grid').innerHTML = ses.photos.map(code => `
-                <div class="photo-card">
-                    <div class="photo-thumb">
-                        <img src="${coverSrc}" alt="${code}">
-                        <div class="watermark"><span>MORNING SHOOT</span></div>
-                    </div>
-                    <div style="padding:10px 12px; display:flex; justify-content:space-between; align-items:center;">
-                        <span style="font-size:12px; font-family:monospace; color:var(--text-muted);">${code}</span>
-                        <button class="btn btn-red" style="padding:6px 10px; font-size:11px;" onclick="openCheckout('${code}', '${ses.title}', ${ses.price}, '${coverSrc}')">Tebus HD</button>
-                    </div>
-                </div>
-            `).join('');
-
-            panel.scrollIntoView({ behavior: 'smooth' });
-        }
-
-        function openCheckout(code, title, price, coverSrc) {
-            document.getElementById('chk-code').innerText = code;
-            document.getElementById('chk-title').innerText = title;
-            document.getElementById('chk-price').innerText = formatIDR(price);
-            document.getElementById('chk-thumb').innerHTML = `<img src="${coverSrc}" style="width:100%; height:100%; object-fit:cover;">`;
-            document.getElementById('modal-checkout').classList.remove('hidden');
-        }
-
-        function closeCheckout() {
-            document.getElementById('modal-checkout').classList.add('hidden');
-        }
-
-        function finishDownload() {
-            alert("Pembayaran berhasil! File foto Full HD tanpa watermark sedang diunduh.");
-            closeCheckout();
-        }
-
-        renderKatalog();
-    </script>
+<script type="module" src="app.js"></script>
 </body>
 </html>
