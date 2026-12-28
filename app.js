@@ -18,10 +18,7 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-let authRole = "rider";
-let isRegister = false;
 let currentUser = null;
-
 let collectionsData = [];
 let setsData = [];
 let usersDirectory = {};
@@ -33,47 +30,6 @@ let favoritesList = [];
 let editingColId = null;
 let editingSetName = null;
 let newAvatarDataUrl = null;
-
-// NAVIGATION
-window.navTo = (page) => {
-  document.querySelectorAll(".px-view").forEach(v => v.classList.add("hidden"));
-  document.querySelectorAll(".px-nav-btn").forEach(b => b.classList.remove("active"));
-
-  document.getElementById("view-" + page).classList.remove("hidden");
-  const navBtn = document.getElementById("menu-" + page);
-  if (navBtn) navBtn.classList.add("active");
-
-  if (page === "galleries") {
-    loadAllGalleryData();
-  } else if (page === "photographers") {
-    renderPhotographersPage();
-  } else if (page === "studio" && currentUser) {
-    renderMyCollections();
-  }
-};
-
-// AUTH CONTROLS
-window.setAuthRole = (role) => {
-  authRole = role;
-  document.getElementById("tabRoleRider").classList.toggle("active", role === "rider");
-  document.getElementById("tabRoleFg").classList.toggle("active", role === "fg");
-  refreshAuthUi();
-};
-
-window.toggleRegMode = () => {
-  isRegister = !isRegister;
-  document.getElementById("authRegFields").classList.toggle("hidden", !isRegister);
-  refreshAuthUi();
-};
-
-function refreshAuthUi() {
-  const isFg = authRole === "fg";
-  document.getElementById("authFgFields").classList.toggle("hidden", !(isRegister && isFg));
-  document.getElementById("authNameLabel").innerText = isFg ? "Nama Studio / Brand Fotografi" : "Nama Lengkap";
-  document.getElementById("authFormTitle").innerText = (isRegister ? "Daftar " : "Masuk sebagai ") + (isFg ? "Photographer (FG)" : "Riders");
-  document.getElementById("btnDoAuth").innerText = isRegister ? "Create Account" : "Sign In";
-  document.getElementById("btnToggleReg").innerText = isRegister ? "Sudah punya akun? Sign In" : "Belum punya akun? Daftar sekarang";
-}
 
 function formatWa(raw) {
   let s = String(raw || "").replace(/[^0-9]/g, "");
@@ -91,12 +47,12 @@ window.processAuth = async () => {
   btn.innerText = "Please wait...";
 
   try {
-    if (isRegister) {
+    if (window.isRegister) {
       const name = document.getElementById("inputRegName").value.trim();
       if (!name) throw new Error("Nama wajib diisi.");
 
       const isAdmin = email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-      const role = isAdmin ? "fg" : authRole;
+      const role = isAdmin ? "fg" : window.authRole;
       let wa = "";
 
       if (role === "fg") {
@@ -126,7 +82,7 @@ window.processAuth = async () => {
     alert("Gagal: " + err.message);
   } finally {
     btn.disabled = false;
-    refreshAuthUi();
+    window.refreshAuthUi();
   }
 };
 
@@ -184,33 +140,10 @@ onAuthStateChanged(auth, async (user) => {
 
   if (isApprovedFg) {
     loadProfileFormFields();
-    await loadAllGalleryData();
-    switchStudioView("collections");
+    await window.loadAllGalleryData();
+    window.switchStudioView("collections");
   }
 });
-
-// STUDIO SUB-VIEWS
-window.switchStudioView = (v) => {
-  document.getElementById("stViewCollections").classList.toggle("hidden", v !== "collections");
-  document.getElementById("stViewCollectionEditor").classList.toggle("hidden", v !== "editor");
-  document.getElementById("stViewProfile").classList.toggle("hidden", v !== "profile");
-  document.getElementById("stViewAdmin").classList.toggle("hidden", v !== "admin");
-
-  document.getElementById("stMenuCollections").classList.toggle("active", v === "collections" || v === "editor");
-  document.getElementById("stMenuProfile").classList.toggle("active", v === "profile");
-  document.getElementById("stMenuAdmin").classList.toggle("active", v === "admin");
-
-  if (v === "collections") renderMyCollections();
-  if (v === "admin") renderAdminFgList();
-};
-
-// NEW COLLECTION MODAL
-window.openNewCollectionModal = () => {
-  document.getElementById("newCollectionModal").classList.remove("hidden");
-};
-window.closeNewCollectionModal = () => {
-  document.getElementById("newCollectionModal").classList.add("hidden");
-};
 
 window.createCollectionSubmit = async () => {
   const title = document.getElementById("colTitleInput").value.trim();
@@ -234,16 +167,16 @@ window.createCollectionSubmit = async () => {
       createdAt: Date.now()
     });
 
-    closeNewCollectionModal();
+    window.closeNewCollectionModal();
     document.getElementById("colTitleInput").value = "";
-    await loadAllGalleryData();
-    openCollectionEditor(docRef.id, firstSet);
+    await window.loadAllGalleryData();
+    window.openCollectionEditor(docRef.id, firstSet);
   } catch (err) {
     alert("Gagal membuat koleksi: " + err.message);
   }
 };
 
-function renderMyCollections() {
+window.renderMyCollections = () => {
   if (!currentUser) return;
   const mine = collectionsData.filter(c => c.fgUid === currentUser.uid);
   const grid = document.getElementById("myCollectionsGrid");
@@ -269,9 +202,8 @@ function renderMyCollections() {
       </div>
     `;
   }).join("");
-}
+};
 
-// PIXIESET COLLECTION EDITOR (SETS & PHOTO BATCH UPLOAD)
 window.openCollectionEditor = (colId, preselectSet = null) => {
   editingColId = colId;
   const col = collectionsData.find(c => c.id === colId);
@@ -281,7 +213,7 @@ window.openCollectionEditor = (colId, preselectSet = null) => {
   editingSetName = preselectSet || setsList[0] || "Sesi Utama";
 
   document.getElementById("editorCollectionTitle").innerText = col.title;
-  switchStudioView("editor");
+  window.switchStudioView("editor");
   renderEditorSidebarAndGrid();
 };
 
@@ -339,7 +271,7 @@ function renderEditorSidebarAndGrid() {
     return;
   }
 
-  grid.innerHTML = photos.map((p, idx) => `
+  grid.innerHTML = photos.map(p => `
     <div class="px-ed-photo">
       <img src="${p.url}" alt="${p.name}">
       <div class="px-ed-photo-bar">
@@ -361,7 +293,6 @@ function getPhotosForSet(colId, setName) {
   return result;
 }
 
-// IMAGE COMPRESSION (NO WATERMARK) & LOCAL AI TAGGER
 function processImageClean(file, maxW = 1024, quality = 0.72) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -380,7 +311,6 @@ function processImageClean(file, maxW = 1024, quality = 0.72) {
         const ctx = canvas.getContext("2d");
         ctx.drawImage(img, 0, 0, w, h);
 
-        // Quick AI color detection
         const sample = ctx.getImageData(Math.floor(w * 0.25), Math.floor(h * 0.25), Math.floor(w * 0.5), Math.floor(h * 0.5)).data;
         let r = 0, g = 0, b = 0, n = 0;
         for (let i = 0; i < sample.length; i += 40) {
@@ -465,7 +395,7 @@ window.handleBatchPhotoUpload = async (event) => {
     }
 
     event.target.value = "";
-    await loadAllGalleryData();
+    await window.loadAllGalleryData();
     renderEditorSidebarAndGrid();
   } catch (err) {
     alert("Upload gagal: " + err.message);
@@ -495,7 +425,7 @@ window.removeSinglePhoto = async (chunkId, idx) => {
   } else {
     await updateDoc(doc(db, "album_sets", chunkId), { photos: updated });
   }
-  await loadAllGalleryData();
+  await window.loadAllGalleryData();
   renderEditorSidebarAndGrid();
 };
 
@@ -506,31 +436,32 @@ window.deleteCurrentCollection = async () => {
     await deleteDoc(doc(db, "album_sets", r.id));
   }
   await deleteDoc(doc(db, "albums", editingColId));
-  await loadAllGalleryData();
-  switchStudioView("collections");
+  await window.loadAllGalleryData();
+  window.switchStudioView("collections");
 };
 
-// =========================================================
-// PUBLIC CLIENT GALLERY & READER (PIXIESET EXPERIENCE)
-// =========================================================
-async function loadAllGalleryData() {
-  const [uSnap, aSnap, sSnap] = await Promise.all([
-    getDocs(collection(db, "users")),
-    getDocs(query(collection(db, "albums"), orderBy("createdAt", "desc"))),
-    getDocs(query(collection(db, "album_sets"), orderBy("createdAt", "asc")))
-  ]);
+window.loadAllGalleryData = async () => {
+  try {
+    const [uSnap, aSnap, sSnap] = await Promise.all([
+      getDocs(collection(db, "users")),
+      getDocs(query(collection(db, "albums"), orderBy("createdAt", "desc"))),
+      getDocs(query(collection(db, "album_sets"), orderBy("createdAt", "asc")))
+    ]);
 
-  usersDirectory = {};
-  uSnap.forEach(d => { usersDirectory[d.id] = { uid: d.id, ...d.data() }; });
+    usersDirectory = {};
+    uSnap.forEach(d => { usersDirectory[d.id] = { uid: d.id, ...d.data() }; });
 
-  collectionsData = [];
-  aSnap.forEach(d => { collectionsData.push({ id: d.id, ...d.data() }); });
+    collectionsData = [];
+    aSnap.forEach(d => { collectionsData.push({ id: d.id, ...d.data() }); });
 
-  setsData = [];
-  sSnap.forEach(d => { setsData.push({ id: d.id, ...d.data() }); });
+    setsData = [];
+    sSnap.forEach(d => { setsData.push({ id: d.id, ...d.data() }); });
 
-  renderPublicGalleries();
-}
+    window.renderPublicGalleries();
+  } catch (e) {
+    document.getElementById("publicCollectionsGrid").innerHTML = `<div class="px-empty">Belum ada koleksi galeri yang dipublikasikan.</div>`;
+  }
+};
 
 window.renderPublicGalleries = () => {
   const q = (document.getElementById("globalSearchInput").value || "").trim().toLowerCase();
@@ -548,7 +479,7 @@ window.renderPublicGalleries = () => {
   });
 
   if (filtered.length === 0) {
-    grid.innerHTML = `<div class="px-empty">Belum ada koleksi galeri yang sesuai dengan pencarian Anda.</div>`;
+    grid.innerHTML = `<div class="px-empty">Belum ada koleksi galeri yang tersedia.</div>`;
     return;
   }
 
@@ -595,17 +526,8 @@ window.openClientReader = (colId) => {
   document.getElementById("readerAlbumDate").innerText = `${col.date} • HD FILE RP ${Number(col.price || 20000).toLocaleString("id-ID")}`;
 
   renderReaderSetsBar(setNames);
-  renderReaderPhotos();
+  window.renderReaderPhotos();
   window.scrollTo({ top: 0, behavior: "smooth" });
-};
-
-window.closeClientReader = () => {
-  document.getElementById("view-client-reader").classList.add("hidden");
-  document.getElementById("view-galleries").classList.remove("hidden");
-};
-
-window.scrollToGalleryGrid = () => {
-  document.getElementById("galleryGridAnchor").scrollIntoView({ behavior: "smooth" });
 };
 
 function renderReaderSetsBar(setNames) {
@@ -620,7 +542,7 @@ window.switchReaderSet = (setName) => {
   activeReaderSetName = setName;
   const col = collectionsData.find(c => c.id === activeReaderColId);
   renderReaderSetsBar(getOrderedSetNames(col));
-  renderReaderPhotos();
+  window.renderReaderPhotos();
 };
 
 window.renderReaderPhotos = () => {
@@ -664,7 +586,6 @@ window.renderReaderPhotos = () => {
   }).join("");
 };
 
-// FAVORITES SELECTION SYSTEM (PIXIESET STYLE)
 window.togglePhotoFavorite = (fileName) => {
   const idx = favoritesList.findIndex(f => f.name === fileName && f.set === activeReaderSetName);
   if (idx >= 0) {
@@ -673,7 +594,7 @@ window.togglePhotoFavorite = (fileName) => {
     favoritesList.push({ name: fileName, set: activeReaderSetName });
   }
   updateFavBadge();
-  renderReaderPhotos();
+  window.renderReaderPhotos();
 };
 
 function updateFavBadge() {
@@ -712,15 +633,10 @@ ${lines}`);
 window.removeFavItem = (index) => {
   favoritesList.splice(index, 1);
   updateFavBadge();
-  renderReaderPhotos();
-  openFavoritesModal();
+  window.renderReaderPhotos();
+  window.openFavoritesModal();
 };
 
-window.closeFavoritesModal = () => {
-  document.getElementById("favoritesModal").classList.add("hidden");
-};
-
-// LIGHTBOX
 window.openPxLightbox = (url, caption, waUrl) => {
   document.getElementById("pxLbImg").src = url;
   document.getElementById("pxLbCaption").innerText = caption;
@@ -728,13 +644,8 @@ window.openPxLightbox = (url, caption, waUrl) => {
   document.getElementById("pxLightbox").classList.remove("hidden");
 };
 
-window.closePxLightbox = () => {
-  document.getElementById("pxLightbox").classList.add("hidden");
-};
-
-// PHOTOGRAPHERS DIRECTORY
-async function renderPhotographersPage() {
-  if (Object.keys(usersDirectory).length === 0) await loadAllGalleryData();
+window.renderPhotographersPage = async () => {
+  if (Object.keys(usersDirectory).length === 0) await window.loadAllGalleryData();
   const list = Object.values(usersDirectory).filter(u => u.role === "fg" && u.status === "approved");
   const grid = document.getElementById("photographersListGrid");
 
@@ -760,15 +671,14 @@ async function renderPhotographersPage() {
       </div>
     `;
   }).join("");
-}
-
-window.filterGalleryByFg = (brand) => {
-  navTo("galleries");
-  document.getElementById("globalSearchInput").value = brand;
-  renderPublicGalleries();
 };
 
-// PROFILE SETTINGS
+window.filterGalleryByFg = (brand) => {
+  window.navTo("galleries");
+  document.getElementById("globalSearchInput").value = brand;
+  window.renderPublicGalleries();
+};
+
 function loadProfileFormFields() {
   if (!currentUser) return;
   document.getElementById("profAvatarPreview").src = currentUser.avatar || "app-icon.png";
@@ -807,8 +717,7 @@ window.saveStudioProfile = async () => {
   alert("Profil berhasil disimpan!");
 };
 
-// SUPER ADMIN PANEL
-async function renderAdminFgList() {
+window.renderAdminFgList = async () => {
   const box = document.getElementById("adminFgList");
   const snap = await getDocs(collection(db, "users"));
   let html = "";
@@ -834,19 +743,18 @@ async function renderAdminFgList() {
   });
 
   box.innerHTML = html || `<p class="px-muted">Belum ada fotografer lain yang mendaftar.</p>`;
-}
+};
 
 window.setFgApproval = async (uid, status) => {
   await setDoc(doc(db, "users", uid), { status: status }, { merge: true });
   alert("Status akun diperbarui menjadi: " + status.toUpperCase());
-  renderAdminFgList();
+  window.renderAdminFgList();
 };
 
 window.deleteFgAccount = async (uid) => {
   if (!confirm("Hapus permanen akun fotografer ini?")) return;
   await deleteDoc(doc(db, "users", uid));
-  renderAdminFgList();
+  window.renderAdminFgList();
 };
 
-// STARTUP
-loadAllGalleryData();
+window.loadAllGalleryData();

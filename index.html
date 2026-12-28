@@ -321,6 +321,90 @@
     <p>Dibuat untuk membantu & memberikan kenyamanan bagi para photographer Indonesia.</p>
   </footer>
 
+  <!-- STANDARD UI SCRIPT SO BUTTONS NEVER FREEZE -->
+  <script>
+    var authRole = "rider";
+    var isRegister = false;
+
+    function navTo(page) {
+      var views = document.querySelectorAll(".px-view");
+      for (var i = 0; i < views.length; i++) views[i].classList.add("hidden");
+      var btns = document.querySelectorAll(".px-nav-btn");
+      for (var j = 0; j < btns.length; j++) btns[j].classList.remove("active");
+
+      var targetView = document.getElementById("view-" + page);
+      if (targetView) targetView.classList.remove("hidden");
+      var targetBtn = document.getElementById("menu-" + page);
+      if (targetBtn) targetBtn.classList.add("active");
+
+      if (page === "galleries" && window.loadAllGalleryData) window.loadAllGalleryData();
+      if (page === "photographers" && window.renderPhotographersPage) window.renderPhotographersPage();
+      if (page === "studio" && window.renderMyCollections) window.renderMyCollections();
+    }
+
+    function setAuthRole(role) {
+      authRole = role;
+      document.getElementById("tabRoleRider").classList.toggle("active", role === "rider");
+      document.getElementById("tabRoleFg").classList.toggle("active", role === "fg");
+      refreshAuthUi();
+    }
+
+    function toggleRegMode() {
+      isRegister = !isRegister;
+      document.getElementById("authRegFields").classList.toggle("hidden", !isRegister);
+      refreshAuthUi();
+    }
+
+    function refreshAuthUi() {
+      var isFg = authRole === "fg";
+      document.getElementById("authFgFields").classList.toggle("hidden", !(isRegister && isFg));
+      document.getElementById("authNameLabel").innerText = isFg ? "Nama Studio / Brand Fotografi" : "Nama Lengkap";
+      document.getElementById("authFormTitle").innerText = (isRegister ? "Daftar " : "Masuk sebagai ") + (isFg ? "Photographer (FG)" : "Riders");
+      document.getElementById("btnDoAuth").innerText = isRegister ? "Create Account" : "Sign In";
+      document.getElementById("btnToggleReg").innerText = isRegister ? "Sudah punya akun? Sign In" : "Belum punya akun? Daftar sekarang";
+    }
+
+    function switchStudioView(v) {
+      document.getElementById("stViewCollections").classList.toggle("hidden", v !== "collections");
+      document.getElementById("stViewCollectionEditor").classList.toggle("hidden", v !== "editor");
+      document.getElementById("stViewProfile").classList.toggle("hidden", v !== "profile");
+      document.getElementById("stViewAdmin").classList.toggle("hidden", v !== "admin");
+
+      document.getElementById("stMenuCollections").classList.toggle("active", v === "collections" || v === "editor");
+      document.getElementById("stMenuProfile").classList.toggle("active", v === "profile");
+      document.getElementById("stMenuAdmin").classList.toggle("active", v === "admin");
+
+      if (v === "collections" && window.renderMyCollections) window.renderMyCollections();
+      if (v === "admin" && window.renderAdminFgList) window.renderAdminFgList();
+    }
+
+    function openNewCollectionModal() {
+      document.getElementById("newCollectionModal").classList.remove("hidden");
+    }
+
+    function closeNewCollectionModal() {
+      document.getElementById("newCollectionModal").classList.add("hidden");
+    }
+
+    function closeFavoritesModal() {
+      document.getElementById("favoritesModal").classList.add("hidden");
+    }
+
+    function closePxLightbox() {
+      document.getElementById("pxLightbox").classList.add("hidden");
+    }
+
+    function closeClientReader() {
+      document.getElementById("view-client-reader").classList.add("hidden");
+      document.getElementById("view-galleries").classList.remove("hidden");
+    }
+
+    function scrollToGalleryGrid() {
+      var el = document.getElementById("galleryGridAnchor");
+      if (el) el.scrollIntoView({ behavior: "smooth" });
+    }
+  </script>
+
   <script type="module" src="app.js"></script>
 </body>
 </html>
